@@ -10,7 +10,6 @@ from app.core.access_key_service import AccessKeyService
 from app.core.migrations import current_revision, head_revision, upgrade_metastore
 from app.core.settings import (
     API_VERSION,
-    INVALID_ADMIN_API_KEY,
     PYPROJECT_PATH,
     Settings,
     load_project_version,
@@ -64,9 +63,10 @@ def test_access_keys_are_hashed_and_manual_key_requires_32_chars():
     assert AccessKeyService.validate_token(created["plain_key"]) is None
 
 
-def test_insecure_example_admin_key_is_rejected():
+def test_insecure_example_admin_key_is_rejected(monkeypatch):
+    monkeypatch.delenv("ADMIN_API_KEY", raising=False)
     with pytest.raises(ValidationError, match="exemplo"):
-        Settings(admin_api_key=INVALID_ADMIN_API_KEY)
+        Settings(_env_file=PYPROJECT_PATH.with_name("stack.env"))
 
 
 def test_execution_limits_match_example_and_validate_positive_values(monkeypatch):
@@ -77,7 +77,7 @@ def test_execution_limits_match_example_and_validate_positive_values(monkeypatch
         "QUERY_FETCH_CHUNK_SIZE": 200,
         "AUTH_RATE_LIMIT_ATTEMPTS": 10,
     }
-    example = PYPROJECT_PATH.with_name(".env.example").read_text(encoding="utf-8")
+    example = PYPROJECT_PATH.with_name("stack.env").read_text(encoding="utf-8")
     limits = example.split("# Execucao e limites", 1)[1].strip().splitlines()
     assert limits == [f"{name}={value}" for name, value in defaults.items()]
     for name in defaults:

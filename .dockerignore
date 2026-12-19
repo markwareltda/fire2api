@@ -1,6 +1,7 @@
 .git
 .env
 .env.*
+stack.env
 .venv*
 venv
 __pycache__

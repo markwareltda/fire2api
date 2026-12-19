@@ -13,4 +13,6 @@ alembic check
 pip-audit -r requirements.txt
 ```
 
+O arquivo [`stack.env`](stack.env) é o modelo público das variáveis de ambiente. Ao adicionar ou alterar variáveis, atualize os exemplos. Para uso local, copie o modelo para `.env` e preencha os valores nessa cópia.
+
 Não inclua bancos, `.env`, SQL de clientes, dados reais, chaves ou logs. Testes devem usar schemas e dados sintéticos. Mudanças em autenticação, envelopes HTTP, política SQL ou migrações destrutivas precisam ser descritas explicitamente no PR.

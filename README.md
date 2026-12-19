@@ -41,11 +41,13 @@ Requirements:
 
 #### 1. Create the environment file
 
+[`docker-compose.yml`](docker-compose.yml) reads `stack.env`. The repository contains a [public template](stack.env). Use a private deployment copy outside Git or supply the values in [Portainer](#portainer-on-docker-standalone). Never commit credentials.
+
+Generate an administrative key.
+
 On Windows PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
-
 $bytes = New-Object byte[] 48
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($bytes)
@@ -56,14 +58,15 @@ $rng.Dispose()
 On Linux:
 
 ```bash
-cp .env.example .env
 openssl rand -base64 48
 ```
 
-Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
+Set the following values in the deployment's private `stack.env`.
 
 | Variable | Purpose |
 |---|---|
+| `HOST` | Application listen address. Keep `0.0.0.0` inside Docker so the container can receive traffic. |
+| `PORT` | Application and published port. Defaults to `8000`. |
 | `ADMIN_API_KEY` | Administrative secret with at least 32 characters. The public placeholder is rejected at startup. |
 | `FIREBIRD_HOST` / `FIREBIRD_PORT` | Address of the Firebird server. |
 | `FIREBIRD_DB_PATH` | Server-side database path or alias. |
@@ -72,7 +75,7 @@ Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
 
 The panel and API share one origin. Fire2API sends no CORS permissions for other origins. If a browser client needs cross-origin access, configure an explicit origin allowlist at the HTTPS proxy.
 
-[`.env.example`](.env.example) lists all configuration options. Five settings control execution and authentication limits.
+Five settings control execution and authentication limits.
 
 | Variable | Default | Effect |
 |---|---:|---|
@@ -88,10 +91,10 @@ Fire2API keeps the last 500 finished executions, limits request bodies to 1 MiB 
 
 #### 2. Build and start Fire2API
 
-From the project root:
+From the deployment directory, use [`--env-file stack.env`](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) so Compose also reads `PORT` when creating the port mapping.
 
 ```bash
-docker compose up -d
+docker compose --env-file stack.env up -d
 docker compose ps
 docker compose logs -f fire2api
 ```
@@ -100,11 +103,21 @@ Press `Ctrl+C` to leave the log stream; the container continues running. The Com
 
 #### 3. Verify the service
 
+Replace `8000` with your configured `PORT` if you changed it.
+
 - Admin panel: `http://localhost:8000/`
 - Service health: `http://localhost:8000/health`
 - Interactive API documentation: `http://localhost:8000/docs`
 
 `GET /health` is the single health probe, including for Docker. It returns HTTP 200 (`healthy`) when SQLite responds, its Alembic revision matches the current head and Firebird responds. Otherwise it returns HTTP 503 (`unhealthy`). Both responses include `version`, boolean `checks` and the names of failed checks in `errors`. Update existing probes to this path before upgrading.
+
+### Portainer on Docker Standalone
+
+1. Build the image from the project root on the Docker host managed by Portainer with `docker build -t fire2api:local .`.
+2. In [Portainer](https://docs.portainer.io/user/docker/stacks/add), open **Stacks → Add stack → Web editor** and paste [`docker-compose.yml`](docker-compose.yml).
+3. In the editor, remove `build: .` and set `pull_policy: never` to use the local image.
+4. Under **Environment variables**, choose **Load variables from .env file** and import [`stack.env`](stack.env). Replace the example admin key and Firebird settings in Portainer before deploying. Portainer supplies the stack's configured values to the container through `stack.env`.
+5. Select **Deploy the stack** and check `/health` on the configured port from the Docker host.
 
 ### Native Python
 
@@ -117,11 +130,10 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-runtime.txt
-Copy-Item .env.example .env
-python main.py
+Copy-Item stack.env .env
 ```
 
-Generate an administrative key with the PowerShell command shown in the Docker section, place it in `.env`, and configure the Firebird connection before starting the application.
+Generate an administrative key with the PowerShell command shown in the Docker section, place it in `.env`, and configure the Firebird connection. Then run `python main.py`.
 
 #### Linux
 
@@ -132,11 +144,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements-runtime.txt
-cp .env.example .env
-python main.py
+cp stack.env .env
 ```
 
-Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection before starting the application.
+Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection. Then run `python main.py`.
 
 For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 
@@ -157,22 +168,19 @@ The options are mutually exclusive. The helper updates `[project].version` in `p
 
 The SQLite metastore contains route definitions, Access Keys, execution state, and audit records. Back it up before every update using a SQLite-consistent backup procedure, or stop the service before backing up the named volume.
 
-For a Git checkout:
+Keep your private `stack.env` when replacing the source. If upgrading from the previous Compose setup, copy your existing `.env` to `stack.env` in the private deployment directory and remove the old `compose.yaml` so Docker picks up `docker-compose.yml`. Native Python still uses `.env`.
 
 ```bash
-git pull --ff-only
-docker compose up -d
+docker compose --env-file stack.env up -d
 docker compose ps
 docker compose logs --tail=100 fire2api
 ```
 
-The same `docker compose up -d` command rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
+Compose rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
 
-After the update, verify `http://localhost:8000/health`.
+After the update, verify `/health` on the configured port.
 
 > Do not run `docker compose down -v` during a normal update. The `-v` option deletes the named volume and therefore removes the metastore.
-
-If the source was obtained as an archive, replace the application source while preserving `.env`, then run the same Compose commands from the updated project directory.
 
 ## Using the Admin Panel
 
@@ -235,7 +243,7 @@ A processed key, a different payload for the same key, a concurrent request, or 
 
 ## Production and Internet Warning
 
-Compose binds HTTP to `127.0.0.1:8000` on the host. Never expose this port directly to the Internet. For external access, terminate TLS at the perimeter and redirect HTTP to HTTPS. For example, run Caddy on the host and replace the hostname below with your public domain. Keep automatic HTTPS enabled and the proxy access log free of query strings.
+Compose publishes `PORT` on all host interfaces. Restrict direct access to this port with network or firewall rules before deployment. For Internet access, terminate TLS at the perimeter and redirect HTTP to HTTPS. The Caddy example uses the default port. Adjust the hostname and upstream port for your deployment.
 
 ```caddyfile
 api.example.com {
@@ -250,13 +258,13 @@ Also ensure that the Firebird server is not publicly reachable, restrict network
 
 | Symptom | What to check |
 |---|---|
-| Container exits during startup | Run `docker compose logs --tail=200 fire2api`; confirm that `.env` exists and `ADMIN_API_KEY` is not the public placeholder. |
+| Container exits during startup | Check `docker compose logs --tail=200 fire2api` and replace the example `ADMIN_API_KEY` in the deployment's `stack.env`. |
 | `/health` is unavailable | Check `docker compose ps`, the port mapping, host firewall, and application logs. |
 | `/health` returns HTTP 503 | Check `errors` for metastore or migration failures. For `firebird`, verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
 | Admin panel returns to login | Verify `ADMIN_API_KEY` and sign in again after 30 minutes. Each administrative action checks the session. |
 | Access Key is rejected | Confirm that the key is active and that the complete one-time value was copied at creation. |
 | Dynamic route is missing | Save and activate the route, define every detected placeholder and bind, then trigger the administrative refresh if needed. |
-| Changes are not visible after an update | Run `docker compose up -d`, then inspect `docker compose ps` and the latest service logs. |
+| Changes are not visible after an update | Run `docker compose --env-file stack.env up -d`, then inspect `docker compose ps` and the latest service logs. |
 | Metastore appears empty | Confirm that the `fire2api-data` volume is mounted and that the stack was not removed with `docker compose down -v`. |
 
 For vulnerability reports, follow [SECURITY.md](SECURITY.md). Contribution guidance is available in [CONTRIBUTING.md](CONTRIBUTING.md).

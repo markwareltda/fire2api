@@ -1,5 +1,9 @@
 # Changelog
 
+## Não publicado
+
+- O `docker-compose.yml` usa `stack.env` e publica a mesma `PORT` da aplicação em todas as interfaces. O health check acompanha a porta escolhida. O Python nativo continua lendo `.env`.
+
 ## 1.0.0 - 2026-12-19
 
 - O painel NiceGUI 4 usa Tailwind local e navegação responsiva. O editor SQL em tela cheia, os parâmetros editáveis em linha e os testes de rotas aproveitam toda a largura disponível no desktop.
