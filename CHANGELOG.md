@@ -7,7 +7,7 @@
 - Painel NiceGUI 4 com Tailwind local, editor SQL em tela cheia, parâmetros editáveis em linha e navegação responsiva. O fluxo é exclusivo para APIs.
 - Listagens de rotas omitem o SQL. A edição continua disponível no detalhe autenticado. Erros de validação omitem os valores recebidos.
 - Cabeçalhos de segurança também nas rejeições de tamanho, autenticação obrigatória para rotas dinâmicas e reserva da chave de idempotência quando o resultado de uma escrita é incerto.
-- Dependências de execução e desenvolvimento atualizadas. A imagem Ubuntu inclui as correções de `login` e `passwd`.
+- Dependências de execução e desenvolvimento atualizadas. A imagem Ubuntu recebe as correções disponíveis na construção. O `pip` e as ferramentas de desenvolvimento ficam fora da imagem final.
 - O metastore existente mantém a revisão inicial, os IDs e os relacionamentos.
 
 ## 0.0.3
