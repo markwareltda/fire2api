@@ -15,6 +15,9 @@ from .query_service import QueryExecutionResult, QueryService
 from .settings import get_settings
 
 logger = logging.getLogger(__name__)
+ACQUIRE_SECONDS = 0.3
+EXECUTION_SECONDS = 60
+HISTORY_LIMIT = 500
 TERMINAL = {"completed", "failed", "canceled", "timeout"}
 
 
@@ -58,7 +61,6 @@ class ExecutionService:
         self.executor: ThreadPoolExecutor | None = None
         self.global_sem: asyncio.Semaphore | None = None
         self.owner_sems: dict[str, asyncio.Semaphore] = {}
-        self.owner_lock: asyncio.Lock | None = None
         self.contexts: dict[str, ExecutionContext] = {}
         self.context_lock = threading.Lock()
 
@@ -69,9 +71,9 @@ class ExecutionService:
             self.settings.query_max_concurrency_global,
             self.settings.firebird_pool_size + self.settings.firebird_max_overflow,
         )
-        self.executor = ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="f2a")
-        self.global_sem = asyncio.Semaphore(self.settings.query_max_concurrency_global)
-        self.owner_lock = asyncio.Lock()
+        self.executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="f2a")
+        self.global_sem = asyncio.Semaphore(workers)
+        self.owner_sems.clear()
 
     async def shutdown(self) -> None:
         with self.context_lock:
@@ -104,24 +106,41 @@ class ExecutionService:
         self._insert_record(context, route_type, route_ref, http_method, statement_type)
         with self.context_lock:
             self.contexts[execution_id] = context
-        if not await self._acquire(context):
-            self._status(execution_id, "failed", "Capacidade esgotada")
-            with self.context_lock:
-                self.contexts.pop(execution_id, None)
-            raise ExecutionCapacityError(execution_id)
-        self._status(execution_id, "running", started=True)
-        loop = asyncio.get_running_loop()
-        future = loop.run_in_executor(
-            self.executor, self._worker, context, http_method, query_sql, params, options, rollback
-        )
+        future = None
+        try:
+            if not await self._acquire(context):
+                self._status(execution_id, "failed", "Capacidade esgotada", finished=True)
+                raise ExecutionCapacityError(execution_id)
+            self._status(execution_id, "running", started=True)
+            future = asyncio.get_running_loop().run_in_executor(
+                self.executor,
+                self._worker,
+                context,
+                http_method,
+                query_sql,
+                params,
+                options,
+                rollback,
+            )
+        except asyncio.CancelledError:
+            self._status(execution_id, "canceled", "Cancelado", finished=True)
+            raise
+        finally:
+            if future is None:
+                self._release(context)
+                with self.context_lock:
+                    self.contexts.pop(execution_id, None)
         future.add_done_callback(lambda _: self._release(context))
         disconnect = None
-        if request is not None and self.settings.query_cancel_on_client_disconnect:
+        if request is not None:
             disconnect = asyncio.create_task(self._watch_disconnect(request, context))
         try:
             return execution_id, await asyncio.wait_for(
-                asyncio.shield(future), timeout=max(0.001, self.settings.query_timeout_seconds)
+                asyncio.shield(future), timeout=EXECUTION_SECONDS
             )
+        except asyncio.CancelledError:
+            context.cancel()
+            raise
         except QueryService.QueryExecutionCanceledError as exc:
             raise ExecutionCanceledError(execution_id) from exc
         except TimeoutError as exc:
@@ -143,7 +162,7 @@ class ExecutionService:
                 options=options,
                 max_rows=self.settings.query_max_rows_hard,
                 fetch_chunk_size=self.settings.query_fetch_chunk_size,
-                timeout_seconds=self.settings.query_timeout_seconds,
+                timeout_seconds=EXECUTION_SECONDS,
                 is_canceled=context.canceled,
                 register_dbapi_connection=context.register,
                 rollback=rollback,
@@ -183,19 +202,19 @@ class ExecutionService:
                     return
 
     async def _acquire(self, context: ExecutionContext) -> bool:
-        assert self.global_sem is not None and self.owner_lock is not None
-        timeout = self.settings.query_acquire_timeout_ms / 1000
-        async with self.owner_lock:
-            owner_sem = self.owner_sems.setdefault(
-                context.owner_hash, asyncio.Semaphore(self.settings.query_max_concurrency_per_token)
-            )
+        assert self.global_sem is not None
+        owner_sem = self.owner_sems.setdefault(
+            context.owner_hash, asyncio.Semaphore(self.settings.query_max_concurrency_per_token)
+        )
+        # A saturated token must not hold a global slot while waiting.
         try:
-            await asyncio.wait_for(self.global_sem.acquire(), timeout)
-            try:
-                await asyncio.wait_for(owner_sem.acquire(), timeout)
-            except TimeoutError:
-                self.global_sem.release()
-                return False
+            async with asyncio.timeout(ACQUIRE_SECONDS):
+                await owner_sem.acquire()
+                try:
+                    await self.global_sem.acquire()
+                except BaseException:
+                    owner_sem.release()
+                    raise
         except TimeoutError:
             return False
         context.slots = True
@@ -272,7 +291,7 @@ class ExecutionService:
                         ORDER BY created_at DESC LIMIT -1 OFFSET ?
                     )
                 """,
-                    (self.settings.query_history_size,),
+                    (HISTORY_LIMIT,),
                 )
             conn.commit()
             return cursor.rowcount == 1

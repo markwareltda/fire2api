@@ -1,6 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-19
+
+- O painel NiceGUI 4 usa Tailwind local e navegação responsiva. O editor SQL em tela cheia, os parâmetros editáveis em linha e os testes de rotas aproveitam toda a largura disponível no desktop.
+- A seção de execução e limites agora aceita apenas concorrência global e por chave, teto de linhas, tamanho do lote e tentativas de autenticação. O teto padrão passou para 10.000 linhas.
+- A espera por vaga tem um único prazo de 300 ms. Uma chave saturada deixa as vagas globais livres para outras chaves. A execução expira em 60 s e a desconexão do cliente solicita cancelamento.
+- Histórico de 500 execuções finalizadas, corpo de até 1 MiB, idempotência de 24 h, sessão de 30 min e bloqueio de 5 min por falhas em 60 s passam a ser fixos.
+- A API deixa de configurar CORS. Quem precisa de acesso entre origens deve configurar as origens permitidas no proxy HTTPS.
+- `GET /health` substitui `/ready` e verifica SQLite, revisão Alembic e Firebird. Retorna 503 se alguma verificação falhar. Atualize as sondas antes da migração.
+- O Compose publica a porta 8000 somente em `127.0.0.1`. Use um proxy HTTPS para acesso externo.
+- Listagens de rotas omitem o SQL. A edição continua disponível no detalhe autenticado. Erros de validação omitem os valores recebidos.
+- Cabeçalhos de segurança também nas rejeições de tamanho, autenticação obrigatória para rotas dinâmicas e reserva da chave de idempotência quando o resultado de uma escrita é incerto.
+- Dependências de execução e desenvolvimento atualizadas. A imagem Ubuntu recebe as correções disponíveis na construção. O `pip` e as ferramentas de desenvolvimento ficam fora da imagem final.
+- O metastore existente mantém a revisão inicial, os IDs e os relacionamentos.
+
+## 0.0.3
 
 - Versão exibida pelo runtime, OpenAPI, health check e painel carregada diretamente de `[project].version` no `pyproject.toml`.
 

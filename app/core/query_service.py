@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy import text
 
 from .database import get_db_connection, get_firebird_engine
+from .settings import DEFAULT_FETCH_SIZE, DEFAULT_MAX_ROWS
 
 logger = logging.getLogger(__name__)
 
@@ -869,8 +870,8 @@ class QueryService:
         *,
         method: str = "GET",
         options: dict[str, Any] | None = None,
-        max_rows: int = 1000,
-        fetch_chunk_size: int = 200,
+        max_rows: int = DEFAULT_MAX_ROWS,
+        fetch_chunk_size: int = DEFAULT_FETCH_SIZE,
         timeout_seconds: int | None = None,
         is_canceled: Callable[[], bool] | None = None,
         register_dbapi_connection: Callable[[Any], None] | None = None,

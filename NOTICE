@@ -5,3 +5,7 @@ This product is distributed under the Apache License, Version 2.0.
 
 This product includes Inter, Copyright (c) 2016 The Inter Project Authors,
 licensed under the SIL Open Font License, Version 1.1.
+
+The panel includes JetBrains Mono (SIL Open Font License 1.1, see
+app/assets/fonts/OFL-JetBrainsMono.txt) and selected Lucide icons
+(ISC and MIT, see app/assets/LUCIDE-LICENSE.txt).

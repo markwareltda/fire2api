@@ -85,6 +85,7 @@ def get_firebird_engine() -> Engine:
         max_overflow=settings.firebird_max_overflow,
         pool_pre_ping=True,
         echo=False,
+        hide_parameters=True,
     )
 
     def safe_terminate(dbapi_connection) -> None:

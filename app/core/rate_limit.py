@@ -7,6 +7,9 @@ from collections import defaultdict, deque
 
 from .settings import get_settings
 
+WINDOW_SECONDS = 60
+LOCKOUT_SECONDS = 300
+
 
 class AuthRateLimiter:
     """Small in-process brute-force guard for a single Fire2API instance."""
@@ -30,7 +33,7 @@ class AuthRateLimiter:
         settings = get_settings()
         key = (scope, remote)
         now = time.monotonic()
-        cutoff = now - settings.auth_rate_limit_window_seconds
+        cutoff = now - WINDOW_SECONDS
         with self._lock:
             failures = self._failures[key]
             while failures and failures[0] <= cutoff:
@@ -39,8 +42,8 @@ class AuthRateLimiter:
             if len(failures) < settings.auth_rate_limit_attempts:
                 return 0
             failures.clear()
-            self._blocked_until[key] = now + settings.auth_rate_limit_lockout_seconds
-            return settings.auth_rate_limit_lockout_seconds
+            self._blocked_until[key] = now + LOCKOUT_SECONDS
+            return LOCKOUT_SECONDS
 
     def register_success(self, scope: str, remote: str) -> None:
         key = (scope, remote)

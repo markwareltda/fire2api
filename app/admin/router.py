@@ -63,6 +63,8 @@ def validate_query(payload: QueryValidateSchema):
 @router.get("/query")
 def list_queries():
     rows = QueryService.get_all_queries()
+    for row in rows:
+        row.pop("query_sql", None)
     return success_response(rows, "Queries obtidas com sucesso", {"count": len(rows)})
 
 

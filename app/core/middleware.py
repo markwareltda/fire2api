@@ -7,7 +7,7 @@ import uuid
 
 from starlette.responses import JSONResponse
 
-from .settings import get_settings
+BODY_LIMIT_BYTES = 1_048_576
 
 logger = logging.getLogger("fire2api.request")
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -16,7 +16,6 @@ SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 class RequestSecurityMiddleware:
     def __init__(self, app):
         self.app = app
-        self.settings = get_settings()
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -26,25 +25,6 @@ class RequestSecurityMiddleware:
         incoming = headers.get(b"x-request-id", b"").decode("ascii", "ignore")
         request_id = incoming if SAFE_REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
         scope.setdefault("state", {})["request_id"] = request_id
-        content_length = headers.get(b"content-length")
-        if content_length:
-            try:
-                too_large = int(content_length) > self.settings.max_request_body_bytes
-            except ValueError:
-                too_large = True
-            if too_large:
-                await JSONResponse(
-                    {
-                        "success": False,
-                        "message": "Body excede o limite permitido",
-                        "data": [],
-                        "errors": [{"detail": "REQUEST_TOO_LARGE"}],
-                        "meta": {"request_id": request_id},
-                    },
-                    status_code=413,
-                )(scope, receive, send)
-                return
-
         consumed = 0
 
         async def limited_receive():
@@ -52,13 +32,16 @@ class RequestSecurityMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 consumed += len(message.get("body", b""))
-                if consumed > self.settings.max_request_body_bytes:
+                if consumed > BODY_LIMIT_BYTES:
                     raise RequestBodyTooLarge
             return message
 
         async def secure_send(message):
             if message["type"] == "http.response.start":
                 response_headers = list(message.setdefault("headers", []))
+                if scope["path"].startswith("/api/") or scope["path"] == "/":
+                    response_headers.append((b"cache-control", b"no-store"))
+                message["headers"] = response_headers
                 response_headers.extend(
                     [
                         (b"x-request-id", request_id.encode()),
@@ -73,6 +56,12 @@ class RequestSecurityMiddleware:
 
         started = time.monotonic()
         try:
+            try:
+                length = int(headers.get(b"content-length", b"0"))
+            except ValueError as exc:
+                raise RequestBodyTooLarge from exc
+            if not 0 <= length <= BODY_LIMIT_BYTES:
+                raise RequestBodyTooLarge
             await self.app(scope, limited_receive, secure_send)
         except RequestBodyTooLarge:
             await JSONResponse(

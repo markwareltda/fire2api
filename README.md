@@ -20,7 +20,7 @@ Fire2API is an open-source FastAPI and NiceGUI application for exposing approved
 ## Key Capabilities
 
 - Publish dynamic `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` endpoints without maintaining a separate application for each integration.
-- Configure routes from a responsive NiceGUI admin panel with a CodeMirror SQL editor and automatic parameter detection.
+- Configure routes in a responsive NiceGUI and Tailwind panel. The CodeMirror editor detects SQL binds and path placeholders. Review the typed parameters and save the complete route in one transaction.
 - Accept typed `path`, `query`, and flat JSON `body` parameters while binding values through the Firebird driver.
 - Enforce method-aware SQL rules that reject DDL, multiple statements, transaction control, and `EXECUTE BLOCK`.
 - Separate administrative authentication from consumer Access Keys; only SHA-256 hashes and key prefixes are stored.
@@ -69,9 +69,22 @@ Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
 | `FIREBIRD_DB_PATH` | Server-side database path or alias. |
 | `FIREBIRD_USER` / `FIREBIRD_PASSWORD` | Least-privilege Firebird account. |
 | `FIREBIRD_CHARSET` | Connection character set; defaults to `UTF8`. |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origin allowlist; empty disables cross-origin access. |
 
-The complete configuration inventory and defaults are documented in [`.env.example`](.env.example).
+The panel and API share one origin. Fire2API sends no CORS permissions for other origins. If a browser client needs cross-origin access, configure an explicit origin allowlist at the HTTPS proxy.
+
+[`.env.example`](.env.example) lists all configuration options. Five settings control execution and authentication limits.
+
+| Variable | Default | Effect |
+|---|---:|---|
+| `QUERY_MAX_CONCURRENCY_GLOBAL` | 8 | Maximum simultaneous queries, capped by the Firebird pool size plus overflow. |
+| `QUERY_MAX_CONCURRENCY_PER_TOKEN` | 2 | Maximum simultaneous queries for one Access Key. |
+| `QUERY_MAX_ROWS_HARD` | 10000 | Maximum rows returned by one query. |
+| `QUERY_FETCH_CHUNK_SIZE` | 200 | Maximum rows fetched per batch. |
+| `AUTH_RATE_LIMIT_ATTEMPTS` | 10 | Failed attempts in 60 seconds before a 5-minute lockout. |
+
+A query waits up to 300 ms for capacity (HTTP 429). Execution has a 60-second deadline (HTTP 504). A client disconnect triggers cancellation. A worker keeps its slot until it finishes, even if the driver cannot stop immediately.
+
+Fire2API keeps the last 500 finished executions, limits request bodies to 1 MiB and expires admin sessions after 30 minutes.
 
 #### 2. Build and start Fire2API
 
@@ -88,11 +101,10 @@ Press `Ctrl+C` to leave the log stream; the container continues running. The Com
 #### 3. Verify the service
 
 - Admin panel: `http://localhost:8000/`
-- Process health: `http://localhost:8000/health`
-- Dependency readiness: `http://localhost:8000/ready`
+- Service health: `http://localhost:8000/health`
 - Interactive API documentation: `http://localhost:8000/docs`
 
-`/health` confirms that the process is running. `/ready` returns HTTP 200 only when the metastore migration is current and the configured Firebird database is reachable.
+`GET /health` is the single health probe, including for Docker. It returns HTTP 200 (`healthy`) when SQLite responds, its Alembic revision matches the current head and Firebird responds. Otherwise it returns HTTP 503 (`unhealthy`). Both responses include `version`, boolean `checks` and the names of failed checks in `errors`. Update existing probes to this path before upgrading.
 
 ### Native Python
 
@@ -126,7 +138,7 @@ python main.py
 
 Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection before starting the application.
 
-For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, lock-maintenance, and audit tools.
+For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 
 ### Versioning releases
 
@@ -156,7 +168,7 @@ docker compose logs --tail=100 fire2api
 
 The same `docker compose up -d` command rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
 
-After the update, verify `http://localhost:8000/health` and `http://localhost:8000/ready`.
+After the update, verify `http://localhost:8000/health`.
 
 > Do not run `docker compose down -v` during a normal update. The `-v` option deletes the named volume and therefore removes the metastore.
 
@@ -169,10 +181,10 @@ If the source was obtained as an archive, replace the application source while p
 3. Create a route by choosing its path and HTTP method, then enter the Firebird SQL in the CodeMirror editor.
 4. Review detected `{PATH}` placeholders and `:BINDS`. Names are stored and documented in uppercase but matched case-insensitively.
 5. Configure every parameter as `string`, `integer`, `float`, `boolean`, `date`, or `datetime`, with a `path`, `query`, or `body` source.
-6. Test the route with typed fields. Administrative tests always roll back and clearly display that behavior.
-7. Save the route. Route configuration and the complete parameter snapshot are validated and persisted atomically before dynamic routes reload.
+6. Save the route. Route configuration and the complete parameter snapshot are validated and persisted atomically before dynamic routes reload.
+7. Select **Testar** in the route list to run the saved operation with typed fields. Administrative tests always roll back.
 
-Parameter synchronization is additive: it creates missing drafts, forces path placeholders to be required path parameters, preserves existing configuration, and never silently deletes a parameter. Parameters removed manually in the editor are deleted only when the route is saved successfully.
+Parameter detection adds missing drafts, requires path parameters and preserves existing settings. The editor keeps the original SQL intact when wrapping lines. Parameters removed manually in the editor are deleted only when the route is saved successfully.
 
 ## API and Authentication
 
@@ -182,7 +194,7 @@ Authenticated requests use the standard Bearer scheme:
 Authorization: Bearer <token>
 ```
 
-- `ADMIN_API_KEY` protects `/api/base/admin/*`. Administrative endpoints are excluded from OpenAPI.
+- `ADMIN_API_KEY` protects `/api/base/admin/*`. Administrative endpoints are excluded from OpenAPI. The route list omits SQL. Use the authenticated route detail endpoint to edit a statement.
 - Access Keys created in the metastore protect `/api/<route_path>`.
 - Access Key values are stored only as SHA-256 hashes with a non-secret prefix; the complete value is shown only at creation.
 - Manual Access Keys must contain at least 32 characters.
@@ -191,8 +203,7 @@ Authorization: Bearer <token>
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Confirms that the application process is running. |
-| `GET /ready` | Checks the metastore, Alembic revision, and Firebird connection. |
+| `GET /health` | Checks the metastore, Alembic revision, and Firebird connection. |
 | `GET /docs` | Swagger UI for public and dynamic endpoints. |
 | `GET /openapi.json` | OpenAPI schema for public and dynamic endpoints. |
 
@@ -218,13 +229,20 @@ DDL, multiple statements, transaction control, and `EXECUTE BLOCK` are rejected.
 
 ### Write idempotency
 
-Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours by default. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID-never their contents.
+Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID. It keeps no request or response content.
 
-A processed key, a different payload for the same key, a concurrent request, or an unavailable stored result returns HTTP 409 and never authorizes automatic replay.
+A processed key, a different payload for the same key, a concurrent request, or an unavailable stored result returns HTTP 409 and never authorizes automatic replay. After dispatch, uncertain writes (including timeouts) retain the reservation until expiry. Check the database before retrying.
 
 ## Production and Internet Warning
 
-> **Production and Internet:** The Compose configuration publishes HTTP on port 8000 for local use or a trusted internal network. Never expose this port directly to the Internet. When external access is required, keep Fire2API on a private network and place it behind a reverse proxy with mandatory HTTPS, a valid certificate, HTTP-to-HTTPS redirection, and HSTS. Bearer tokens must never travel over plaintext connections.
+Compose binds HTTP to `127.0.0.1:8000` on the host. Never expose this port directly to the Internet. For external access, terminate TLS at the perimeter and redirect HTTP to HTTPS. For example, run Caddy on the host and replace the hostname below with your public domain. Keep automatic HTTPS enabled and the proxy access log free of query strings.
+
+```caddyfile
+api.example.com {
+    reverse_proxy 127.0.0.1:8000
+    header Strict-Transport-Security "max-age=31536000"
+}
+```
 
 Also ensure that the Firebird server is not publicly reachable, restrict network access between Fire2API and Firebird, rotate credentials deliberately, and back up the metastore with a SQLite-consistent procedure.
 
@@ -234,8 +252,8 @@ Also ensure that the Firebird server is not publicly reachable, restrict network
 |---|---|
 | Container exits during startup | Run `docker compose logs --tail=200 fire2api`; confirm that `.env` exists and `ADMIN_API_KEY` is not the public placeholder. |
 | `/health` is unavailable | Check `docker compose ps`, the port mapping, host firewall, and application logs. |
-| `/ready` returns HTTP 503 | Verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
-| Admin panel returns to login | Verify `ADMIN_API_KEY` and `ADMIN_SESSION_MINUTES`; expired sessions are revalidated before every administrative action. |
+| `/health` returns HTTP 503 | Check `errors` for metastore or migration failures. For `firebird`, verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
+| Admin panel returns to login | Verify `ADMIN_API_KEY` and sign in again after 30 minutes. Each administrative action checks the session. |
 | Access Key is rejected | Confirm that the key is active and that the complete one-time value was copied at creation. |
 | Dynamic route is missing | Save and activate the route, define every detected placeholder and bind, then trigger the administrative refresh if needed. |
 | Changes are not visible after an update | Run `docker compose up -d`, then inspect `docker compose ps` and the latest service logs. |

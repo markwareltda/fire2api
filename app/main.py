@@ -4,7 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -48,21 +48,23 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
-    swagger_ui_parameters={"persistAuthorization": True},
 )
 app.include_router(admin_router, prefix="/api/base/admin", include_in_schema=False)
 app.mount("/assets", StaticFiles(directory="app/assets"), name="assets")
 
-if settings.cors_origins:
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
-    )
 app.add_middleware(AuthMiddleware)
 app.add_middleware(RequestSecurityMiddleware)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError):
+    # Preserve FastAPI's error structure without echoing keys, SQL or request bodies.
+    return JSONResponse(
+        {"detail": [
+            {key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()
+        ]},
+        status_code=422,
+    )
 
 
 @app.exception_handler(Exception)
@@ -80,36 +82,33 @@ async def unhandled_exception(_request: Request, exc: Exception):
     )
 
 
-@app.get("/health", tags=["System"])
+@app.get("/health", tags=["System"], responses={503: {"description": "Serviço indisponível"}})
 def health():
-    return {"status": "healthy", "version": settings.api_version}
-
-
-@app.get("/ready", tags=["System"])
-def ready():
+    """Verifica o metastore, a revisão do schema e a conexão Firebird."""
     checks = {"metastore": False, "migration": False, "firebird": False}
-    errors = []
     try:
         with get_metastore_engine().connect() as connection:
             connection.execute(text("SELECT 1"))
         checks["metastore"] = True
         checks["migration"] = current_revision() == head_revision()
     except Exception:
-        errors.append("metastore")
+        checks["migration"] = False
     try:
         with get_firebird_engine().connect() as connection:
             connection.execute(text("SELECT 1 FROM RDB$DATABASE"))
         checks["firebird"] = True
     except Exception:
-        errors.append("firebird")
-    status_code = 200 if all(checks.values()) else 503
+        checks["firebird"] = False
+    errors = [name for name, ok in checks.items() if not ok]
     return JSONResponse(
         {
-            "status": "ready" if status_code == 200 else "not_ready",
+            "status": "unhealthy" if errors else "healthy",
+            "version": settings.api_version,
             "checks": checks,
             "errors": errors,
         },
-        status_code=status_code,
+        status_code=503 if errors else 200,
+        headers={"Cache-Control": "no-store"},
     )
 
 

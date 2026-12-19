@@ -4,7 +4,7 @@ import logging
 import threading
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -62,6 +62,9 @@ class DynamicRouteLoader:
         definitions = query["parameters"]
 
         async def endpoint(request: Request):
+            # A leading path parameter must never capture the reserved /api/base namespace.
+            if not getattr(request.state, "access_key_id", None):
+                raise HTTPException(404)
             body: dict[str, Any] = {}
             if method != "GET":
                 raw = await request.body()
@@ -114,7 +117,6 @@ class DynamicRouteLoader:
                     )
                 except (IdempotencyConflict, ValueError) as exc:
                     return JSONResponse(error_response(str(exc)), status_code=409)
-            execution_succeeded = False
             try:
                 execution_id, result = await execution_service.execute(
                     owner_hash=request.state.owner_hash,
@@ -126,7 +128,6 @@ class DynamicRouteLoader:
                     options=options,
                     request=request,
                 )
-                execution_succeeded = True
                 data: Any = (
                     result.rows
                     if method == "GET"
@@ -148,6 +149,9 @@ class DynamicRouteLoader:
                     IdempotencyService.complete(idempotency.record_id, payload, execution_id)
                 return JSONResponse(payload, status_code=200)
             except ExecutionCapacityError as exc:
+                # Only pre-dispatch failure guarantees the write never started.
+                if idempotency:
+                    IdempotencyService.abandon(idempotency.record_id)
                 response = JSONResponse(
                     error_response(
                         "Capacidade de execucao esgotada", meta={"execution_id": exc.execution_id}
@@ -175,8 +179,6 @@ class DynamicRouteLoader:
                 response = JSONResponse(
                     error_response("Erro ao executar consulta"), status_code=500
                 )
-            if idempotency and not execution_succeeded:
-                IdempotencyService.abandon(idempotency.record_id)
             return response
 
         openapi_extra = self._openapi(definitions, method)
@@ -271,7 +273,7 @@ class DynamicRouteLoader:
             }
         return extra
 
-    def apply_to_app(self, app: FastAPI, api_prefix: str = "/api", **_ignored) -> int:
+    def apply_to_app(self, app: FastAPI) -> int:
         with self._lock:
             kept = []
             for route in app.router.routes:
@@ -284,7 +286,7 @@ class DynamicRouteLoader:
             app.router.routes = kept
             self.router._fire2api_dynamic = True  # type: ignore[attr-defined]
             previous_count = len(app.router.routes)
-            app.include_router(self.router, prefix=api_prefix)
+            app.include_router(self.router, prefix="/api")
             added = app.router.routes[previous_count:]
             base = app.router.routes[:previous_count]
             insertion = next(
