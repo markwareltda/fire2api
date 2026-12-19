@@ -64,15 +64,49 @@ def test_access_keys_are_hashed_and_manual_key_requires_32_chars():
     assert AccessKeyService.validate_token(created["plain_key"]) is None
 
 
-def test_insecure_example_admin_key_and_invalid_timeout_ceiling_are_rejected():
+def test_insecure_example_admin_key_is_rejected():
     with pytest.raises(ValidationError, match="exemplo"):
         Settings(admin_api_key=INVALID_ADMIN_API_KEY)
-    with pytest.raises(ValidationError, match="QUERY_TIMEOUT_SECONDS"):
-        Settings(
-            admin_api_key="valid-admin-key-with-at-least-32-characters",
-            query_timeout_seconds=181,
-            query_timeout_max_seconds=180,
-        )
+
+
+def test_execution_limits_match_example_and_validate_positive_values(monkeypatch):
+    defaults = {
+        "QUERY_MAX_CONCURRENCY_GLOBAL": 8,
+        "QUERY_MAX_CONCURRENCY_PER_TOKEN": 2,
+        "QUERY_MAX_ROWS_HARD": 10_000,
+        "QUERY_FETCH_CHUNK_SIZE": 200,
+        "AUTH_RATE_LIMIT_ATTEMPTS": 10,
+    }
+    example = PYPROJECT_PATH.with_name(".env.example").read_text(encoding="utf-8")
+    limits = example.split("# Execucao e limites", 1)[1].strip().splitlines()
+    assert limits == [f"{name}={value}" for name, value in defaults.items()]
+    for name in defaults:
+        monkeypatch.delenv(name, raising=False)
+    settings = Settings(_env_file=None)
+    for name, value in defaults.items():
+        assert getattr(settings, name.lower()) == value
+        with pytest.raises(ValidationError, match=name.lower()):
+            Settings(_env_file=None, **{name.lower(): 0})
+
+
+def test_rate_limit_window_and_lockout(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.core import rate_limit
+    from app.core.settings import get_settings
+
+    monkeypatch.setattr(get_settings(), "auth_rate_limit_attempts", 2)
+    now = 0
+    monkeypatch.setattr(rate_limit, "time", SimpleNamespace(monotonic=lambda: now))
+    limiter = rate_limit.AuthRateLimiter()
+    assert limiter.register_failure("admin", "client") == 0
+    now = 60
+    assert limiter.register_failure("admin", "client") == 0
+    assert limiter.register_failure("admin", "client") == 300
+    now += 299
+    assert limiter.retry_after("admin", "client") == 1
+    now += 1
+    assert limiter.retry_after("admin", "client") == 0
 
 
 def test_runtime_version_comes_from_pyproject_and_cannot_be_overridden(monkeypatch):
@@ -105,12 +139,10 @@ def test_project_version_loader_rejects_missing_or_invalid_metadata(tmp_path):
         load_project_version(without_version)
 
 
-def test_explicit_origins_and_admin_credential_validation():
+def test_admin_credential_validation():
     from app.core.auth_service import AuthService
 
     assert not AuthService.validate_admin_token("inválida")
-    with pytest.raises(ValidationError, match="CORS_ALLOWED_ORIGINS"):
-        Settings(cors_allowed_origins="https://example.org, *")
     with pytest.raises(ValidationError) as exc:
         Settings(admin_api_key="secret-sentinel")
     assert "secret-sentinel" not in str(exc.value)

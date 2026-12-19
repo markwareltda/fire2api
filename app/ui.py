@@ -45,6 +45,7 @@ from .ui_components import (
 from .ui_editor import route_editor
 from .ui_test_dialog import show_test
 
+SESSION_SECONDS = 30 * 60
 NAV_ITEMS = [
     ("dashboard", "Dashboard", "layout-dashboard"),
     ("routes", "Rotas", "route"),
@@ -151,7 +152,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                         key.run_method("focus")
                         return
                     auth_rate_limiter.register_success("admin_ui", remote)
-                    expiry = int(time.time()) + settings.admin_session_minutes * 60
+                    expiry = int(time.time()) + SESSION_SECONDS
                     nicegui_app.storage.user["admin_marker"] = signature(expiry)
                     ui.navigate.to("/")
 

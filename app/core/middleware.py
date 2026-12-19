@@ -7,7 +7,7 @@ import uuid
 
 from starlette.responses import JSONResponse
 
-from .settings import get_settings
+BODY_LIMIT_BYTES = 1_048_576
 
 logger = logging.getLogger("fire2api.request")
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
@@ -16,7 +16,6 @@ SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 class RequestSecurityMiddleware:
     def __init__(self, app):
         self.app = app
-        self.settings = get_settings()
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -33,7 +32,7 @@ class RequestSecurityMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 consumed += len(message.get("body", b""))
-                if consumed > self.settings.max_request_body_bytes:
+                if consumed > BODY_LIMIT_BYTES:
                     raise RequestBodyTooLarge
             return message
 
@@ -61,7 +60,7 @@ class RequestSecurityMiddleware:
                 length = int(headers.get(b"content-length", b"0"))
             except ValueError as exc:
                 raise RequestBodyTooLarge from exc
-            if not 0 <= length <= self.settings.max_request_body_bytes:
+            if not 0 <= length <= BODY_LIMIT_BYTES:
                 raise RequestBodyTooLarge
             await self.app(scope, limited_receive, secure_send)
         except RequestBodyTooLarge:

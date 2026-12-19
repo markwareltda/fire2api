@@ -16,7 +16,8 @@ def test_health_checks_dependencies_without_exposing_errors(monkeypatch):
     engine = MagicMock()
     monkeypatch.setattr("app.main.get_firebird_engine", lambda: engine)
     with TestClient(app) as client:
-        response = client.get("/health")
+        response = client.get("/health", headers={"Origin": "https://example.org"})
+        assert "access-control-allow-origin" not in response.headers
         assert response.status_code == 200
         assert response.json() == {
             "status": "healthy",
@@ -222,7 +223,7 @@ def test_admin_authentication_is_temporarily_throttled():
         responses = [client.get("/api/base/admin/query", headers=headers) for _ in range(10)]
         assert all(response.status_code == 401 for response in responses[:9])
         assert responses[-1].status_code == 429
-        assert responses[-1].headers["Retry-After"]
+        assert responses[-1].headers["Retry-After"] == "300"
         assert client.get("/api/base/admin/query", headers=headers).status_code == 429
 
 
@@ -336,7 +337,7 @@ def test_sensitive_validation_errors_and_security_headers():
         assert "short-sentinel" not in error.text
         assert error.headers["cache-control"] == "no-store"
         oversized = client.post(
-            "/api/base/admin/query", headers={**headers, "Content-Length": "20000000"}
+            "/api/base/admin/query", headers={**headers, "Content-Length": str(1_048_576 + 1)}
         )
         assert oversized.status_code == 413
         for response in [oversized, error]:

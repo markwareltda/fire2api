@@ -69,9 +69,22 @@ Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
 | `FIREBIRD_DB_PATH` | Server-side database path or alias. |
 | `FIREBIRD_USER` / `FIREBIRD_PASSWORD` | Least-privilege Firebird account. |
 | `FIREBIRD_CHARSET` | Connection character set; defaults to `UTF8`. |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origin allowlist; list explicit origins only. An empty value disables cross-origin access. |
 
-The complete configuration inventory and defaults are documented in [`.env.example`](.env.example).
+The panel and API share one origin. Fire2API sends no CORS permissions for other origins. If a browser client needs cross-origin access, configure an explicit origin allowlist at the HTTPS proxy.
+
+[`.env.example`](.env.example) lists all configuration options. Five settings control execution and authentication limits.
+
+| Variable | Default | Effect |
+|---|---:|---|
+| `QUERY_MAX_CONCURRENCY_GLOBAL` | 8 | Maximum simultaneous queries, capped by the Firebird pool size plus overflow. |
+| `QUERY_MAX_CONCURRENCY_PER_TOKEN` | 2 | Maximum simultaneous queries for one Access Key. |
+| `QUERY_MAX_ROWS_HARD` | 10000 | Maximum rows returned by one query. |
+| `QUERY_FETCH_CHUNK_SIZE` | 200 | Maximum rows fetched per batch. |
+| `AUTH_RATE_LIMIT_ATTEMPTS` | 10 | Failed attempts in 60 seconds before a 5-minute lockout. |
+
+A query waits up to 300 ms for capacity (HTTP 429). Execution has a 60-second deadline (HTTP 504). A client disconnect triggers cancellation. A worker keeps its slot until it finishes, even if the driver cannot stop immediately.
+
+Fire2API keeps the last 500 finished executions, limits request bodies to 1 MiB and expires admin sessions after 30 minutes.
 
 #### 2. Build and start Fire2API
 
@@ -216,7 +229,7 @@ DDL, multiple statements, transaction control, and `EXECUTE BLOCK` are rejected.
 
 ### Write idempotency
 
-Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours by default. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID. It keeps no request or response content.
+Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID. It keeps no request or response content.
 
 A processed key, a different payload for the same key, a concurrent request, or an unavailable stored result returns HTTP 409 and never authorizes automatic replay. After dispatch, uncertain writes (including timeouts) retain the reservation until expiry. Check the database before retrying.
 
@@ -240,7 +253,7 @@ Also ensure that the Firebird server is not publicly reachable, restrict network
 | Container exits during startup | Run `docker compose logs --tail=200 fire2api`; confirm that `.env` exists and `ADMIN_API_KEY` is not the public placeholder. |
 | `/health` is unavailable | Check `docker compose ps`, the port mapping, host firewall, and application logs. |
 | `/health` returns HTTP 503 | Check `errors` for metastore or migration failures. For `firebird`, verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
-| Admin panel returns to login | Verify `ADMIN_API_KEY` and `ADMIN_SESSION_MINUTES`; expired sessions are revalidated before every administrative action. |
+| Admin panel returns to login | Verify `ADMIN_API_KEY` and sign in again after 30 minutes. Each administrative action checks the session. |
 | Access Key is rejected | Confirm that the key is active and that the complete one-time value was copied at creation. |
 | Dynamic route is missing | Save and activate the route, define every detected placeholder and bind, then trigger the administrative refresh if needed. |
 | Changes are not visible after an update | Run `docker compose up -d`, then inspect `docker compose ps` and the latest service logs. |

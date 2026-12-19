@@ -7,7 +7,6 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from .database import get_db_connection
-from .settings import get_settings
 
 
 class IdempotencyConflict(Exception):
@@ -44,7 +43,7 @@ class IdempotencyService:
         if any(char in idempotency_key for char in "\r\n\t"):
             raise ValueError("Idempotency-Key invalida")
         now = datetime.now(UTC)
-        expires = now + timedelta(hours=get_settings().idempotency_ttl_hours)
+        expires = now + timedelta(hours=24)
         key_hash = cls._key_hash(idempotency_key)
         with get_db_connection() as conn:
             conn.execute("BEGIN IMMEDIATE")

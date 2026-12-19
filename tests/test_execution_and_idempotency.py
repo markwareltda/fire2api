@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
 
 import pytest
 
@@ -10,6 +13,7 @@ from app.core.database import get_db_connection
 from app.core.execution_service import (
     ExecutionCanceledError,
     ExecutionCapacityError,
+    ExecutionContext,
     ExecutionService,
     ExecutionTimeoutError,
 )
@@ -29,6 +33,7 @@ def test_idempotency_lifecycle_conflicts_and_abandon():
         "idempotency_key": "same-key",
         "request_hash": IdempotencyService.request_hash({"a": 1}),
     }
+    before = datetime.now(UTC)
     decision = IdempotencyService.begin(**common)
     with pytest.raises(IdempotencyConflict, match="execucao"):
         IdempotencyService.begin(**common)
@@ -43,6 +48,8 @@ def test_idempotency_lifecycle_conflicts_and_abandon():
                 "SELECT * FROM idempotency_records WHERE id = ?", (decision.record_id,)
             ).fetchone()
         )
+    created = datetime.fromisoformat(stored["expires_at"]) - timedelta(hours=24)
+    assert before <= created <= datetime.now(UTC)
     assert stored["status"] == "completed"
     assert stored["execution_id"] == "execution-1"
     assert "must-not-be-stored" not in repr(stored)
@@ -66,6 +73,7 @@ async def test_execution_service_success_capacity_and_cancel(monkeypatch):
     upgrade_metastore()
 
     def fake_execute(*args, **kwargs):
+        assert kwargs["timeout_seconds"] == 60
         return QueryExecutionResult([{"VALUE": 1}], 0, "select")
 
     monkeypatch.setattr(QueryService, "execute_query", fake_execute)
@@ -138,13 +146,11 @@ async def test_execution_service_canceled_failed_and_timeout(monkeypatch, caplog
     assert "database detail must not leak" not in caplog.text
 
     def slow(*args, **kwargs):
-        import time
-
         time.sleep(0.1)
         return QueryExecutionResult([], 0, "select")
 
     monkeypatch.setattr(QueryService, "execute_query", slow)
-    service.settings.query_timeout_seconds = 0.01
+    monkeypatch.setattr("app.core.execution_service.EXECUTION_SECONDS", 0.01)
     with pytest.raises(ExecutionTimeoutError) as timeout:
         await service.execute(
             owner_hash="owner-errors",
@@ -163,3 +169,68 @@ async def test_execution_service_canceled_failed_and_timeout(monkeypatch, caplog
     assert timeout_record["status"] == "timeout"
     await service.shutdown()
     await service.shutdown()  # idempotent
+
+
+@pytest.mark.asyncio
+async def test_busy_token_does_not_reserve_other_tokens_capacity(monkeypatch):
+    service = ExecutionService()
+    monkeypatch.setattr(service.settings, "query_max_concurrency_global", 8)
+    monkeypatch.setattr(service.settings, "query_max_concurrency_per_token", 1)
+    monkeypatch.setattr(service.settings, "firebird_pool_size", 1)
+    monkeypatch.setattr(service.settings, "firebird_max_overflow", 1)
+    service.startup()
+    first = ExecutionContext("first", "a")
+    second = ExecutionContext("second", "b")
+    try:
+        assert await service._acquire(first)
+        waiting = asyncio.create_task(service._acquire(ExecutionContext("busy", "a")))
+        await asyncio.sleep(0)
+        assert await service._acquire(second)
+        assert service.global_sem.locked()
+        assert not await waiting
+        pending = ExecutionContext("pending", "c")
+        task = asyncio.create_task(service._acquire(pending))
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        service._release(second)
+        assert await service._acquire(pending)
+        service._release(pending)
+    finally:
+        service._release(first)
+        await service.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_disconnected_client_cancels_active_execution(monkeypatch):
+    upgrade_metastore()
+    service = ExecutionService()
+    service.startup()
+
+    def wait_for_cancel(*args, is_canceled, **kwargs):
+        deadline = time.monotonic() + 2
+        while time.monotonic() < deadline:
+            if is_canceled():
+                raise QueryService.QueryExecutionCanceledError("cancel")
+            time.sleep(0.01)
+        pytest.fail("worker did not receive cancellation")
+
+    monkeypatch.setattr(QueryService, "execute_query", wait_for_cancel)
+    request = AsyncMock()
+    request.is_disconnected.return_value = True
+    try:
+        with pytest.raises(ExecutionCanceledError):
+            await service.execute(
+                owner_hash="disconnected",
+                route_type="api",
+                route_ref="/disconnect",
+                http_method="GET",
+                query_sql="select 1 from rdb$database",
+                params={},
+                request=request,
+            )
+        assert service.list_executions("disconnected")[0]["status"] == "canceled"
+        assert not service.contexts
+    finally:
+        await service.shutdown()
