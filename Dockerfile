@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y \
-        ca-certificates libfbclient2 python3 python3-venv \
+        ca-certificates libfbclient2 login passwd python3 python3-venv \
     && python3 -m venv /opt/venv \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 fire2api \
