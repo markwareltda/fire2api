@@ -23,6 +23,7 @@ from .ui_components import (
     heading,
     icon_button,
     method_badge,
+    notify,
 )
 
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ def show_test(query_id: int, authorized: Callable[[], bool]) -> None:
         return
     current = QueryService.get_query_by_id(query_id)
     if current is None:
-        ui.notify("Rota não encontrada", type="negative")
+        notify("Rota não encontrada", type="negative")
         return
     query = current
     controls: dict[str, Any] = {}

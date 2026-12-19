@@ -28,6 +28,7 @@ from .ui_components import (
     icon,
     icon_button,
     method_badge,
+    notify,
 )
 
 logger = logging.getLogger(__name__)
@@ -51,7 +52,7 @@ def route_editor(
         return
     initial = QueryService.get_query_by_id(query_id) if query_id is not None else {}
     if initial is None:
-        ui.notify("Rota não encontrada", type="negative")
+        notify("Rota não encontrada", type="negative")
         return
     params = list(initial.get("parameters", []))
     suppressed: set[str] = set()
@@ -85,7 +86,7 @@ def route_editor(
         dynamic_loader.reload_app(app)
         dialog.close()
         refresh()
-        ui.notify(message, type="positive")
+        notify(message, type="positive")
 
     def remove_route() -> None:
         if query_id is not None and authorized():
@@ -321,7 +322,7 @@ def route_editor(
     def copy_sql() -> None:
         if authorized():
             ui.clipboard.write(sql.value)
-            ui.notify("SQL copiado", type="positive")
+            notify("SQL copiado", type="positive")
 
     def wrap_lines() -> None:
         if authorized():

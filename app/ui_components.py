@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from nicegui import ui
 
@@ -37,6 +37,10 @@ def install_theme() -> None:
         negative="#f87171",
         warning="#fbbf24",
     )
+
+
+def notify(message: str, *, type: Literal["positive", "negative", "warning"]) -> None:
+    ui.notify(message, type=type, position="bottom-right", timeout=3000, classes=f"f2-toast-{type}")
 
 
 def glyph(name: str) -> str:

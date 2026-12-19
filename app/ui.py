@@ -38,6 +38,7 @@ from .ui_components import (
     icon_button,
     install_theme,
     method_badge,
+    notify,
     page_header,
     status_badge,
 )
@@ -181,7 +182,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
         def authorized() -> bool:
             if authenticated():
                 return True
-            ui.notify("Sua sessão expirou. Entre novamente.", type="warning")
+            notify("Sua sessão expirou. Entre novamente.", type="warning")
             logout()
             return False
 
@@ -371,7 +372,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                 def copy_key() -> None:
                     if authorized():
                         ui.clipboard.write(token)
-                        ui.notify("Chave copiada", type="positive")
+                        notify("Chave copiada", type="positive")
 
                 dialog.clear()
                 with (
@@ -412,13 +413,13 @@ def install_ui(fastapi_app: FastAPI) -> None:
                     except Exception as exc:
                         logger.warning("Falha ao salvar chave error_type=%s", type(exc).__name__)
                         submit.enable()
-                        ui.notify("Não foi possível salvar a chave.", type="negative")
+                        notify("Não foi possível salvar a chave.", type="negative")
                         return
                     if key is None:
                         show_secret(dialog, created["plain_key"])
                     else:
                         dialog.close()
-                        ui.notify("Access Key atualizada", type="positive")
+                        notify("Access Key atualizada", type="positive")
                         main_content.refresh()
 
                 with (
@@ -460,7 +461,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                         is_active=not key["is_active"],
                     )
                     record_admin_audit("access_key.update", "access_key", key["id"])
-                    ui.notify(
+                    notify(
                         "Access Key desativada" if key["is_active"] else "Access Key ativada",
                         type="positive",
                     )
@@ -480,7 +481,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                 if authorized():
                     AccessKeyService.delete_key(key_id)
                     record_admin_audit("access_key.delete", "access_key", key_id)
-                    ui.notify("Access Key excluída", type="positive")
+                    notify("Access Key excluída", type="positive")
                     main_content.refresh()
 
             page_header(
@@ -548,9 +549,9 @@ def install_ui(fastapi_app: FastAPI) -> None:
                 )
                 if result["ok"]:
                     record_admin_audit("execution.cancel", "execution", execution_id)
-                    ui.notify("Cancelamento solicitado", type="positive")
+                    notify("Cancelamento solicitado", type="positive")
                 else:
-                    ui.notify("Execução não encontrada ou finalizada", type="warning")
+                    notify("Execução não encontrada ou finalizada", type="warning")
                 main_content.refresh()
 
             with ui.element("div").classes("f2-list-row flex-wrap text-xs"):
