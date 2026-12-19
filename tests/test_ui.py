@@ -51,14 +51,14 @@ async def test_ui_route_workspace_and_discard_confirmation(user: User) -> None:
     await user.should_see("Nova rota")
 
     user.find(kind=ui.button, content="Nova rota").click()
-    await user.should_see("Configuração geral")
+    await user.should_see("Configuração da rota")
     await user.should_see(marker="route-path")
     await user.should_see(marker="route-sql")
     await user.should_not_see(marker="route-delete")
 
     user.find(marker="parameter-add").click()
-    await user.should_see("Detalhes opcionais")
-    user.find(kind=ui.button, content="Cancelar").click()
+    await user.should_see("Regra de validação (regex)")
+    user.find(marker="route-back").click()
     await user.should_see("Descartar alterações?")
     user.find(kind=ui.button, content="Descartar").click()
     await user.should_see("Cadastre e teste os comandos Firebird expostos pela API.")
@@ -73,7 +73,7 @@ async def test_ui_sql_parameter_detection_is_live(user: User) -> None:
 
     user.find(marker="route-sql").type(":cliente_id ")
     await user.should_see("1 parâmetro detectado: :CLIENTE_ID", retries=10)
-    await user.should_see("cliente_id")
+    await user.should_see("CLIENTE_ID")
 
 
 async def test_ui_route_list_management_and_delete(user: User) -> None:
@@ -179,3 +179,90 @@ async def test_ui_execution_can_be_canceled_from_list(user: User) -> None:
     await user.should_see("Cancelar execução?")
     user.find(kind=ui.button, content="Solicitar cancelamento").click()
     await user.should_see("Cancelamento solicitado")
+
+
+async def test_ui_editor_saves_parameter_snapshot_and_logout(user: User) -> None:
+    from app.core.query_service import QueryService
+
+    await _login(user)
+    user.find(marker="nav-routes").click()
+    await user.should_see("Nova rota")
+    user.find(kind=ui.button, content="Nova rota").click()
+    await user.should_see(marker="route-sql")
+    user.find(marker="route-path").clear().type("/ui-snapshot/{id}")
+    user.find(marker="route-sql").clear().type("select :ID from rdb$database")
+    await user.should_see("1 parâmetro detectado: {ID}", retries=15)
+    user.find(marker="parameter-edit-0").click()
+    await user.should_see(marker="parameter-description")
+    user.find(marker="parameter-description").type("Identificador")
+    user.find(marker="parameter-done").click()
+    await user.should_see("Não salvo")
+    assert QueryService.get_query_by_path("/ui-snapshot/{ID}") is None
+    user.find(marker="route-save").click()
+    await user.should_see("Rota salva")
+    saved = QueryService.get_query_by_path("/ui-snapshot/{ID}")
+    assert saved is not None
+    try:
+        assert saved["query_sql"] == "select :ID from rdb$database"
+        assert len(saved["parameters"]) == 1
+        param = saved["parameters"][0]
+        assert param["required"] and param["source"] == "path"
+        assert param["description"] == "Identificador"
+        user.find(marker="logout").click()
+        await user.should_see("Acesse o painel")
+    finally:
+        QueryService.delete_query(saved["id"])
+
+
+async def test_ui_expired_editor_blocks_save(user: User) -> None:
+    from app.core.query_service import QueryService
+
+    await _login(user)
+    user.find(marker="nav-routes").click()
+    await user.should_see("Nova rota")
+    user.find(kind=ui.button, content="Nova rota").click()
+    await user.should_see(marker="route-sql")
+    user.find(marker="route-path").clear().type("/ui-expired")
+    user.find(marker="route-sql").clear().type("select 1 from rdb$database")
+    with user:
+        nicegui_app.storage.user["admin_marker"] = "1.invalid"
+    user.find(marker="route-save").click()
+    await user.should_see("Acesse o painel", retries=10)
+    assert QueryService.get_query_by_path("/ui-expired") is None
+
+
+async def test_ui_route_test_validates_options_and_requests_rollback(
+    user: User, monkeypatch
+) -> None:
+    from app.core.execution_service import execution_service
+    from app.core.query_service import QueryExecutionResult, QueryService
+
+    calls = []
+
+    async def execute(**kwargs):
+        calls.append(kwargs)
+        return "ui-synthetic-rollback", QueryExecutionResult([{"ID": 1}], 0, "select")
+
+    monkeypatch.setattr(execution_service, "execute", execute)
+    query_id = QueryService.save_query_configuration(
+        None,
+        {"route_path": "/ui-rollback", "method": "GET", "query_sql": "select 1 from rdb$database"},
+        [],
+    )
+    try:
+        await _login(user)
+        user.find(marker="nav-routes").click()
+        await user.should_see("Nova rota")
+        user.find(marker=f"route-test-{query_id}").click()
+        await user.should_see("Teste com rollback")
+        order = user.find(marker="test-order-by")
+        order.type("INVALID;")
+        user.find(marker="run-test").click()
+        await user.should_see("ORDER_BY invalido")
+        assert not calls
+        order.clear()
+        user.find(marker="run-test").click()
+        await user.should_see("ui-synthetic-rollback")
+        assert len(calls) == 1 and calls[0]["rollback"] is True
+    finally:
+        QueryService.delete_query(query_id)

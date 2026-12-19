@@ -20,7 +20,7 @@ Fire2API is an open-source FastAPI and NiceGUI application for exposing approved
 ## Key Capabilities
 
 - Publish dynamic `GET`, `POST`, `PUT`, `PATCH`, and `DELETE` endpoints without maintaining a separate application for each integration.
-- Configure routes from a responsive NiceGUI admin panel with a CodeMirror SQL editor and automatic parameter detection.
+- Configure routes in a responsive NiceGUI and Tailwind panel. The CodeMirror editor detects SQL binds and path placeholders. Review the typed parameters and save the complete route in one transaction.
 - Accept typed `path`, `query`, and flat JSON `body` parameters while binding values through the Firebird driver.
 - Enforce method-aware SQL rules that reject DDL, multiple statements, transaction control, and `EXECUTE BLOCK`.
 - Separate administrative authentication from consumer Access Keys; only SHA-256 hashes and key prefixes are stored.
@@ -125,7 +125,7 @@ python main.py
 
 Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection before starting the application.
 
-For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, lock-maintenance, and audit tools.
+For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 
 ### Versioning releases
 
@@ -222,7 +222,14 @@ A processed key, a different payload for the same key, a concurrent request, or 
 
 ## Production and Internet Warning
 
-> **Production and Internet:** Compose binds port 8000 to host loopback only. For example, run Caddy on the host with a public hostname, automatic HTTPS and HTTP redirection, `reverse_proxy 127.0.0.1:8000` and `header Strict-Transport-Security "max-age=31536000"`. Keep the proxy access log free of query strings. Never expose this port directly to the Internet. When external access is required, keep Fire2API on a private network and place it behind a reverse proxy with mandatory HTTPS, a valid certificate, HTTP-to-HTTPS redirection, and HSTS. Bearer tokens must never travel over plaintext connections.
+Compose binds HTTP to `127.0.0.1:8000` on the host. Never expose this port directly to the Internet. For external access, terminate TLS at the perimeter and redirect HTTP to HTTPS. For example, run Caddy on the host and replace the hostname below with your public domain. Keep automatic HTTPS enabled and the proxy access log free of query strings.
+
+```caddyfile
+api.example.com {
+    reverse_proxy 127.0.0.1:8000
+    header Strict-Transport-Security "max-age=31536000"
+}
+```
 
 Also ensure that the Firebird server is not publicly reachable, restrict network access between Fire2API and Firebird, rotate credentials deliberately, and back up the metastore with a SQLite-consistent procedure.
 
