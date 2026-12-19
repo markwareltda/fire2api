@@ -69,7 +69,7 @@ Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
 | `FIREBIRD_DB_PATH` | Server-side database path or alias. |
 | `FIREBIRD_USER` / `FIREBIRD_PASSWORD` | Least-privilege Firebird account. |
 | `FIREBIRD_CHARSET` | Connection character set; defaults to `UTF8`. |
-| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origin allowlist; empty disables cross-origin access. |
+| `CORS_ALLOWED_ORIGINS` | Comma-separated browser origin allowlist; list explicit origins only. An empty value disables cross-origin access. |
 
 The complete configuration inventory and defaults are documented in [`.env.example`](.env.example).
 
@@ -168,10 +168,10 @@ If the source was obtained as an archive, replace the application source while p
 3. Create a route by choosing its path and HTTP method, then enter the Firebird SQL in the CodeMirror editor.
 4. Review detected `{PATH}` placeholders and `:BINDS`. Names are stored and documented in uppercase but matched case-insensitively.
 5. Configure every parameter as `string`, `integer`, `float`, `boolean`, `date`, or `datetime`, with a `path`, `query`, or `body` source.
-6. Test the route with typed fields. Administrative tests always roll back and clearly display that behavior.
-7. Save the route. Route configuration and the complete parameter snapshot are validated and persisted atomically before dynamic routes reload.
+6. Save the route. Route configuration and the complete parameter snapshot are validated and persisted atomically before dynamic routes reload.
+7. Select **Testar** in the route list to run the saved operation with typed fields. Administrative tests always roll back.
 
-Parameter synchronization is additive: it creates missing drafts, forces path placeholders to be required path parameters, preserves existing configuration, and never silently deletes a parameter. Parameters removed manually in the editor are deleted only when the route is saved successfully.
+Parameter detection adds missing drafts, requires path parameters and preserves existing settings. The editor keeps the original SQL intact when wrapping lines. Parameters removed manually in the editor are deleted only when the route is saved successfully.
 
 ## API and Authentication
 
