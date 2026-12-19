@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- O painel e o editor voltam a ter largura máxima centralizada no desktop. A janela de teste de rotas também recupera o limite anterior.
+- O serviço do Compose passa de `fire2api` para `app`. A imagem e o volume mantêm os nomes anteriores.
 - O `docker-compose.yml` usa `stack.env` e publica a mesma `PORT` da aplicação em todas as interfaces. O health check acompanha a porta escolhida. O Python nativo continua lendo `.env`.
 
 ## 1.0.0 - 2026-12-19

@@ -96,10 +96,10 @@ From the deployment directory, use [`--env-file stack.env`](https://docs.docker.
 ```bash
 docker compose --env-file stack.env up -d
 docker compose ps
-docker compose logs -f fire2api
+docker compose logs -f app
 ```
 
-Press `Ctrl+C` to leave the log stream; the container continues running. The Compose service builds `fire2api:local` from the checked-out source and stores the SQLite metastore in the `fire2api-data` named volume.
+Press `Ctrl+C` to leave the log stream. The `app` service builds `fire2api:local` from the checked-out source and stores the SQLite metastore in the `fire2api-data` named volume.
 
 #### 3. Verify the service
 
@@ -168,12 +168,14 @@ The options are mutually exclusive. The helper updates `[project].version` in `p
 
 The SQLite metastore contains route definitions, Access Keys, execution state, and audit records. Back it up before every update using a SQLite-consistent backup procedure, or stop the service before backing up the named volume.
 
+When upgrading from the old `fire2api` service, stop it with `docker compose down` before replacing the Compose file. The new `app` service reuses the same port and named volume.
+
 Keep your private `stack.env` when replacing the source. If upgrading from the previous Compose setup, copy your existing `.env` to `stack.env` in the private deployment directory and remove the old `compose.yaml` so Docker picks up `docker-compose.yml`. Native Python still uses `.env`.
 
 ```bash
 docker compose --env-file stack.env up -d
 docker compose ps
-docker compose logs --tail=100 fire2api
+docker compose logs --tail=100 app
 ```
 
 Compose rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
@@ -258,7 +260,7 @@ Also ensure that the Firebird server is not publicly reachable, restrict network
 
 | Symptom | What to check |
 |---|---|
-| Container exits during startup | Check `docker compose logs --tail=200 fire2api` and replace the example `ADMIN_API_KEY` in the deployment's `stack.env`. |
+| Container exits during startup | Check `docker compose logs --tail=200 app` and replace the example `ADMIN_API_KEY` in the deployment's `stack.env`. |
 | `/health` is unavailable | Check `docker compose ps`, the port mapping, host firewall, and application logs. |
 | `/health` returns HTTP 503 | Check `errors` for metastore or migration failures. For `firebird`, verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
 | Admin panel returns to login | Verify `ADMIN_API_KEY` and sign in again after 30 minutes. Each administrative action checks the session. |
