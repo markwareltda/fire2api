@@ -2,7 +2,7 @@
 
 ## Não publicado
 
-- O modelo das variáveis de ambiente agora se chama `stack.env`. O README inclui instruções para o Portainer. Instalações locais continuam usando o arquivo `.env` existente.
+- O `docker-compose.yml` usa `stack.env` e publica a mesma `PORT` da aplicação em todas as interfaces. O health check acompanha a porta escolhida. O Python nativo continua lendo `.env`.
 
 ## 1.0.0 - 2026-12-19
 

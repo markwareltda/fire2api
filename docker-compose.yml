@@ -1,14 +1,13 @@
 services:
   fire2api:
-    build:
-      context: .
+    build: .
     image: fire2api:local
     pull_policy: build
     restart: unless-stopped
     env_file:
-      - .env
+      - stack.env
     ports:
-      - "127.0.0.1:8000:8000"
+      - "${PORT:-8000}:${PORT:-8000}"
     volumes:
       - fire2api-data:/app/data
     security_opt:
