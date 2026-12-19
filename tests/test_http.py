@@ -79,6 +79,8 @@ def test_admin_crud_supports_same_path_with_different_methods():
         first = client.post("/api/base/admin/query", headers=headers, json=get_payload)
         second = client.post("/api/base/admin/query", headers=headers, json=post_payload)
         assert first.status_code == second.status_code == 200
+        listed = client.get("/api/base/admin/query", headers=headers)
+        assert "query_sql" not in listed.text
         post_id = second.json()["data"]["id"]
         parameter = client.post(
             f"/api/base/admin/query/{post_id}/parameter",
@@ -202,6 +204,17 @@ def test_dynamic_read_write_body_validation_and_idempotency(monkeypatch):
         assert "resultado indisponivel" in blocked_retry.json()["message"]
         assert len(calls) == 3  # the uncertain committed write is never executed twice
 
+        async def lost_result(**kwargs):
+            calls.append(kwargs)
+            raise RuntimeError("worker result unavailable")
+
+        monkeypatch.setattr("app.core.dynamic_loader.execution_service.execute", lost_result)
+        lost_headers = {**consumer_headers, "Idempotency-Key": "worker-result"}
+        for expected in [500, 409]:
+            response = client.post("/api/customer", headers=lost_headers, json={"name": "Test"})
+            assert response.status_code == expected
+        assert len(calls) == 4
+
 
 def test_admin_authentication_is_temporarily_throttled():
     headers = {"Authorization": "Bearer invalid-admin-token-with-at-least-32-characters"}
@@ -311,3 +324,40 @@ def test_admin_parameter_key_and_execution_endpoints(monkeypatch):
             client.delete(f"/api/base/admin/query/{query['id']}", headers=headers).status_code
             == 200
         )
+
+
+def test_sensitive_validation_errors_and_security_headers():
+    headers = {"Authorization": f"Bearer {TEST_ADMIN_KEY}", "X-Request-ID": "safe-test"}
+    with TestClient(app) as client:
+        error = client.post(
+            "/api/base/admin/access-key", headers=headers, json={"plain_key": "short-sentinel"}
+        )
+        assert error.status_code == 422
+        assert "short-sentinel" not in error.text
+        assert error.headers["cache-control"] == "no-store"
+        oversized = client.post(
+            "/api/base/admin/query", headers={**headers, "Content-Length": "20000000"}
+        )
+        assert oversized.status_code == 413
+        for response in [oversized, error]:
+            assert response.headers["x-request-id"] == "safe-test"
+            assert response.headers["x-frame-options"] == "DENY"
+            assert response.headers["x-content-type-options"] == "nosniff"
+
+
+def test_reserved_namespace_is_never_a_dynamic_route():
+    headers = {"Authorization": f"Bearer {TEST_ADMIN_KEY}"}
+    with TestClient(app) as client:
+        created = client.post("/api/base/admin/query", headers=headers, json={
+            "route_path": "/{group}/sample", "query_sql": "select 1 from rdb$database",
+        }).json()["data"]
+        detail = f"/api/base/admin/query/{created['id']}"
+        try:
+            assert client.post(
+                f"{detail}/parameter", headers=headers,
+                json={"name": "group", "source": "path", "required": True},
+            ).status_code == 200
+            assert client.get("/api/base/sample").status_code == 404
+            assert client.get("/api/base/admin/sample", headers=headers).status_code == 404
+        finally:
+            client.delete(detail, headers=headers)

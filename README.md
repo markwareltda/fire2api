@@ -181,7 +181,7 @@ Authenticated requests use the standard Bearer scheme:
 Authorization: Bearer <token>
 ```
 
-- `ADMIN_API_KEY` protects `/api/base/admin/*`. Administrative endpoints are excluded from OpenAPI.
+- `ADMIN_API_KEY` protects `/api/base/admin/*`. Administrative endpoints are excluded from OpenAPI. The route list omits SQL. Use the authenticated route detail endpoint to edit a statement.
 - Access Keys created in the metastore protect `/api/<route_path>`.
 - Access Key values are stored only as SHA-256 hashes with a non-secret prefix; the complete value is shown only at creation.
 - Manual Access Keys must contain at least 32 characters.
@@ -216,13 +216,13 @@ DDL, multiple statements, transaction control, and `EXECUTE BLOCK` are rejected.
 
 ### Write idempotency
 
-Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours by default. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID-never their contents.
+Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours by default. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID. It keeps no request or response content.
 
-A processed key, a different payload for the same key, a concurrent request, or an unavailable stored result returns HTTP 409 and never authorizes automatic replay.
+A processed key, a different payload for the same key, a concurrent request, or an unavailable stored result returns HTTP 409 and never authorizes automatic replay. After dispatch, uncertain writes (including timeouts) retain the reservation until expiry. Check the database before retrying.
 
 ## Production and Internet Warning
 
-> **Production and Internet:** The Compose configuration publishes HTTP on port 8000 for local use or a trusted internal network. Never expose this port directly to the Internet. When external access is required, keep Fire2API on a private network and place it behind a reverse proxy with mandatory HTTPS, a valid certificate, HTTP-to-HTTPS redirection, and HSTS. Bearer tokens must never travel over plaintext connections.
+> **Production and Internet:** Compose binds port 8000 to host loopback only. For example, run Caddy on the host with a public hostname, automatic HTTPS and HTTP redirection, `reverse_proxy 127.0.0.1:8000` and `header Strict-Transport-Security "max-age=31536000"`. Keep the proxy access log free of query strings. Never expose this port directly to the Internet. When external access is required, keep Fire2API on a private network and place it behind a reverse proxy with mandatory HTTPS, a valid certificate, HTTP-to-HTTPS redirection, and HSTS. Bearer tokens must never travel over plaintext connections.
 
 Also ensure that the Firebird server is not publicly reachable, restrict network access between Fire2API and Firebird, rotate credentials deliberately, and back up the metastore with a SQLite-consistent procedure.
 

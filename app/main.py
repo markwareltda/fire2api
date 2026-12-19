@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -48,7 +49,6 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
-    swagger_ui_parameters={"persistAuthorization": True},
 )
 app.include_router(admin_router, prefix="/api/base/admin", include_in_schema=False)
 app.mount("/assets", StaticFiles(directory="app/assets"), name="assets")
@@ -63,6 +63,17 @@ if settings.cors_origins:
     )
 app.add_middleware(AuthMiddleware)
 app.add_middleware(RequestSecurityMiddleware)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError):
+    # Preserve FastAPI's error structure without echoing keys, SQL or request bodies.
+    return JSONResponse(
+        {"detail": [
+            {key: error[key] for key in ("loc", "msg", "type")} for error in exc.errors()
+        ]},
+        status_code=422,
+    )
 
 
 @app.exception_handler(Exception)

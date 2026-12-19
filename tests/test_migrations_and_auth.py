@@ -103,3 +103,14 @@ def test_project_version_loader_rejects_missing_or_invalid_metadata(tmp_path):
     without_version.write_text('[project]\nname = "synthetic"\n', encoding="utf-8")
     with pytest.raises(RuntimeError, match=r"\[project\]\.version"):
         load_project_version(without_version)
+
+
+def test_explicit_origins_and_admin_credential_validation():
+    from app.core.auth_service import AuthService
+
+    assert not AuthService.validate_admin_token("inválida")
+    with pytest.raises(ValidationError, match="CORS_ALLOWED_ORIGINS"):
+        Settings(cors_allowed_origins="https://example.org, *")
+    with pytest.raises(ValidationError) as exc:
+        Settings(admin_api_key="secret-sentinel")
+    assert "secret-sentinel" not in str(exc.value)

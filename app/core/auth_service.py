@@ -9,7 +9,7 @@ class AuthService:
     def validate_admin_token(token: str | None) -> bool:
         if not token:
             return False
-        return hmac.compare_digest(token, get_settings().admin_api_key)
+        return hmac.compare_digest(token.encode(), get_settings().admin_api_key.encode())
 
     @staticmethod
     def has_active_access_key() -> bool:

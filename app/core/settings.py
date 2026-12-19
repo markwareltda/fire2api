@@ -77,6 +77,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        hide_input_in_errors=True,
         case_sensitive=False,
     )
 
@@ -110,6 +111,8 @@ class Settings(BaseSettings):
     @field_validator("admin_api_key")
     @classmethod
     def reject_example_admin_key(cls, value: str) -> str:
+        if not value.strip() or value != value.strip():
+            raise ValueError("ADMIN_API_KEY vazia ou com espaços nas extremidades")
         if value == INVALID_ADMIN_API_KEY:
             raise ValueError("ADMIN_API_KEY de exemplo nao pode ser usada")
         return value
@@ -129,6 +132,13 @@ class Settings(BaseSettings):
     @property
     def api_version(self) -> str:
         return API_VERSION
+
+    @field_validator("cors_allowed_origins")
+    @classmethod
+    def require_explicit_origins(cls, value: str) -> str:
+        if any(origin.strip() == "*" for origin in value.split(",")):
+            raise ValueError("CORS_ALLOWED_ORIGINS exige origens explícitas")
+        return value
 
     @property
     def cors_origins(self) -> list[str]:
