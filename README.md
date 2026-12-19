@@ -151,6 +151,12 @@ Generate an administrative key with `openssl rand -base64 48`, place it in `.env
 
 For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 
+### Static website
+
+The [public site](lp/index.html) is plain HTML and CSS. It needs no build step. To preview it from the repository root, run `python -m http.server 8080 --bind 127.0.0.1 --directory lp` and open `http://127.0.0.1:8080/`. The documentation search and UUID tool use browser JavaScript.
+
+In **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) publishes only `lp/` on pushes to `main`. Each page has its own directory and `index.html` so direct links work under `/fire2api/`.
+
 ### Versioning releases
 
 Run the standalone versioning helper from the repository root with a completely clean Git working tree:
