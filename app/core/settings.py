@@ -33,7 +33,7 @@ API_VERSION = load_project_version()
 
 
 class Settings(BaseSettings):
-    """Runtime configuration. `.env.example` is the canonical inventory."""
+    """Runtime configuration. `stack.env` lists the public example values."""
 
     app_id: str = APP_ID
     api_title: str = API_TITLE

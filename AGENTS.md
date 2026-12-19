@@ -84,14 +84,14 @@ O editor de rotas mantém configuração e parâmetros no mesmo modal. Todas as 
 - Auditoria administrativa registra ação, recurso, resultado e request ID sem conteúdo sensível.
 - Preserve limite de body, CORS por allowlist, headers de segurança e request ID.
 - A conta Firebird deve seguir menor privilégio; validação SQL não substitui permissões.
-- `.env.example` é o inventário canônico. Toda nova variável exige atualização correspondente.
+- `stack.env` é o modelo público e o inventário canônico das variáveis. Toda nova variável exige atualização correspondente. Use apenas valores de exemplo nesse arquivo.
 - Nunca versione `.env`, bancos, WAL/SHM, logs, caches, dados reais ou chaves.
 
 ## Dependências e documentação
 
 - `requirements.txt` fixa o ambiente completo de desenvolvimento; `requirements-runtime.txt` fixa somente o runtime instalado na imagem.
 - README é a documentação central de apresentação, instalação, API, operação e desenvolvimento.
-- Atualize README, `.env.example`, changelog e testes quando alterar comportamento público.
+- Atualize README, `stack.env`, changelog e testes quando alterar comportamento público.
 
 ## Controles preventivos de release
 
@@ -99,7 +99,7 @@ O editor de rotas mantém configuração e parâmetros no mesmo modal. Todas as 
 - Valide o conteúdo do artefato, não apenas o working tree: inspecione filesystem/camadas, gere SBOM e faça o scan de vulnerabilidades e secrets sobre a imagem exata que será publicada.
 - Fixe a imagem-base por digest. Não publique imagem com CVE alta/crítica sem correção ou waiver documentado com análise de alcance, compensações e prazo.
 - O scan Gitleaks deve cobrir histórico completo, refs e tags de um clone novo. Segredo confirmado exige revogação/rotação e saneamento do histórico antes de qualquer publicação.
-- `.env.example` usa um valor administrativo deliberadamente inválido. O startup deve rejeitar exatamente o placeholder público conhecido.
+- `stack.env` usa um valor administrativo deliberadamente inválido. O startup deve rejeitar exatamente o placeholder público conhecido.
 - Qualquer exposição à Internet exige TLS no perímetro e nunca deve publicar a porta HTTP do Fire2API diretamente. Documente proxy suportado, bind interno, redirecionamento e headers do perímetro.
 - Ações administrativas NiceGUI revalidam assinatura e expiração imediatamente antes de cada leitura ou mutação; uma página aberta não prolonga autorização expirada.
 - Login, Admin API e autenticação de consumidores precisam de throttling e auditoria de falhas sem registrar o token.

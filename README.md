@@ -41,10 +41,12 @@ Requirements:
 
 #### 1. Create the environment file
 
+[`stack.env`](stack.env) is the public template. For a new local installation, copy it to `.env` and edit the copy. Keep your existing `.env` when updating. Never commit real credentials to `stack.env`.
+
 On Windows PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item stack.env .env
 
 $bytes = New-Object byte[] 48
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -56,7 +58,7 @@ $rng.Dispose()
 On Linux:
 
 ```bash
-cp .env.example .env
+cp stack.env .env
 openssl rand -base64 48
 ```
 
@@ -72,7 +74,7 @@ Copy the generated value into `ADMIN_API_KEY` in `.env`, then configure:
 
 The panel and API share one origin. Fire2API sends no CORS permissions for other origins. If a browser client needs cross-origin access, configure an explicit origin allowlist at the HTTPS proxy.
 
-[`.env.example`](.env.example) lists all configuration options. Five settings control execution and authentication limits.
+Five settings control execution and authentication limits.
 
 | Variable | Default | Effect |
 |---|---:|---|
@@ -106,6 +108,14 @@ Press `Ctrl+C` to leave the log stream; the container continues running. The Com
 
 `GET /health` is the single health probe, including for Docker. It returns HTTP 200 (`healthy`) when SQLite responds, its Alembic revision matches the current head and Firebird responds. Otherwise it returns HTTP 503 (`unhealthy`). Both responses include `version`, boolean `checks` and the names of failed checks in `errors`. Update existing probes to this path before upgrading.
 
+### Portainer on Docker Standalone
+
+1. Build the image from the project root on the Docker host managed by Portainer with `docker build -t fire2api:local .`.
+2. In [Portainer](https://docs.portainer.io/user/docker/stacks/add), open **Stacks → Add stack → Web editor** and paste [`compose.yaml`](compose.yaml).
+3. In the editor, remove the `build` block, set `pull_policy: never` to use the local image, and change `env_file` to `[stack.env]`. Keep the volume and the loopback port binding.
+4. Under **Environment variables**, choose **Load variables from .env file** and import [`stack.env`](stack.env). Replace the example admin key and Firebird settings in Portainer before deploying. Portainer supplies the stack's configured values to the container through `stack.env`.
+5. Select **Deploy the stack** and check `http://127.0.0.1:8000/health` from the Docker host.
+
 ### Native Python
 
 Native installations require Python 3.11, 3.12, or 3.13 and the Firebird client library (`fbclient`) available to the process.
@@ -117,11 +127,10 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -r requirements-runtime.txt
-Copy-Item .env.example .env
-python main.py
+Copy-Item stack.env .env
 ```
 
-Generate an administrative key with the PowerShell command shown in the Docker section, place it in `.env`, and configure the Firebird connection before starting the application.
+Generate an administrative key with the PowerShell command shown in the Docker section, place it in `.env`, and configure the Firebird connection. Then run `python main.py`.
 
 #### Linux
 
@@ -132,11 +141,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements-runtime.txt
-cp .env.example .env
-python main.py
+cp stack.env .env
 ```
 
-Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection before starting the application.
+Generate an administrative key with `openssl rand -base64 48`, place it in `.env`, and configure the Firebird connection. Then run `python main.py`.
 
 For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 

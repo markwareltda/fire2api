@@ -1,5 +1,9 @@
 # Changelog
 
+## Não publicado
+
+- O modelo das variáveis de ambiente agora se chama `stack.env`. O README inclui instruções para o Portainer. Instalações locais continuam usando o arquivo `.env` existente.
+
 ## 1.0.0 - 2026-12-19
 
 - O painel NiceGUI 4 usa Tailwind local e navegação responsiva. O editor SQL em tela cheia, os parâmetros editáveis em linha e os testes de rotas aproveitam toda a largura disponível no desktop.
