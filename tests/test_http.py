@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 
@@ -11,10 +12,38 @@ from app.main import app
 from tests.conftest import TEST_ADMIN_KEY
 
 
+def test_health_checks_dependencies_without_exposing_errors(monkeypatch):
+    engine = MagicMock()
+    monkeypatch.setattr("app.main.get_firebird_engine", lambda: engine)
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json() == {
+            "status": "healthy",
+            "version": API_VERSION,
+            "checks": {"metastore": True, "migration": True, "firebird": True},
+            "errors": [],
+        }
+        engine.connect.return_value.__enter__.return_value.execute.assert_called_once()
+        monkeypatch.setattr("app.main.head_revision", lambda: "pending")
+        mismatch = client.get("/health")
+        assert mismatch.status_code == 503
+        assert mismatch.json()["errors"] == ["migration"]
+        engine.connect.side_effect = RuntimeError("synthetic-sensitive-data")
+        monkeypatch.setattr("app.main.get_metastore_engine", lambda: engine)
+        unavailable = client.get("/health")
+        assert unavailable.status_code == 503
+        assert unavailable.json()["errors"] == ["metastore", "migration", "firebird"]
+        assert "synthetic-sensitive-data" not in unavailable.text
+
+
 def test_public_system_admin_auth_and_no_report_routes():
     with TestClient(app) as client:
         health = client.get("/health")
-        assert health.status_code == 200
+        assert health.status_code == 503
+        assert health.json()["errors"] == ["firebird"]
+        assert client.get("/ready").status_code == 404
+        assert client.get("/docs").status_code == 200
         assert health.json()["version"] == API_VERSION
         assert client.get("/admin").status_code == 200
         assert client.get("/api/base/admin/query").status_code == 401
@@ -24,6 +53,8 @@ def test_public_system_admin_auth_and_no_report_routes():
         assert response.status_code == 200
         assert client.get("/api/base/report/queries").status_code == 404
         schema = client.get("/openapi.json").json()
+        assert "/health" in schema["paths"]
+        assert "/ready" not in schema["paths"]
         assert schema["info"]["version"] == API_VERSION
         assert all("/api/base/admin" not in path for path in schema["paths"])
         assert all("/api/base/report" not in path for path in schema["paths"])

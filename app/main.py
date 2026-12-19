@@ -80,36 +80,33 @@ async def unhandled_exception(_request: Request, exc: Exception):
     )
 
 
-@app.get("/health", tags=["System"])
+@app.get("/health", tags=["System"], responses={503: {"description": "Serviço indisponível"}})
 def health():
-    return {"status": "healthy", "version": settings.api_version}
-
-
-@app.get("/ready", tags=["System"])
-def ready():
+    """Verifica o metastore, a revisão do schema e a conexão Firebird."""
     checks = {"metastore": False, "migration": False, "firebird": False}
-    errors = []
     try:
         with get_metastore_engine().connect() as connection:
             connection.execute(text("SELECT 1"))
         checks["metastore"] = True
         checks["migration"] = current_revision() == head_revision()
     except Exception:
-        errors.append("metastore")
+        checks["migration"] = False
     try:
         with get_firebird_engine().connect() as connection:
             connection.execute(text("SELECT 1 FROM RDB$DATABASE"))
         checks["firebird"] = True
     except Exception:
-        errors.append("firebird")
-    status_code = 200 if all(checks.values()) else 503
+        checks["firebird"] = False
+    errors = [name for name, ok in checks.items() if not ok]
     return JSONResponse(
         {
-            "status": "ready" if status_code == 200 else "not_ready",
+            "status": "unhealthy" if errors else "healthy",
+            "version": settings.api_version,
             "checks": checks,
             "errors": errors,
         },
-        status_code=status_code,
+        status_code=503 if errors else 200,
+        headers={"Cache-Control": "no-store"},
     )
 
 

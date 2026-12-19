@@ -88,11 +88,10 @@ Press `Ctrl+C` to leave the log stream; the container continues running. The Com
 #### 3. Verify the service
 
 - Admin panel: `http://localhost:8000/`
-- Process health: `http://localhost:8000/health`
-- Dependency readiness: `http://localhost:8000/ready`
+- Service health: `http://localhost:8000/health`
 - Interactive API documentation: `http://localhost:8000/docs`
 
-`/health` confirms that the process is running. `/ready` returns HTTP 200 only when the metastore migration is current and the configured Firebird database is reachable.
+`GET /health` is the single health probe, including for Docker. It returns HTTP 200 (`healthy`) when SQLite responds, its Alembic revision matches the current head and Firebird responds. Otherwise it returns HTTP 503 (`unhealthy`). Both responses include `version`, boolean `checks` and the names of failed checks in `errors`. Update existing probes to this path before upgrading.
 
 ### Native Python
 
@@ -156,7 +155,7 @@ docker compose logs --tail=100 fire2api
 
 The same `docker compose up -d` command rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
 
-After the update, verify `http://localhost:8000/health` and `http://localhost:8000/ready`.
+After the update, verify `http://localhost:8000/health`.
 
 > Do not run `docker compose down -v` during a normal update. The `-v` option deletes the named volume and therefore removes the metastore.
 
@@ -191,8 +190,7 @@ Authorization: Bearer <token>
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /health` | Confirms that the application process is running. |
-| `GET /ready` | Checks the metastore, Alembic revision, and Firebird connection. |
+| `GET /health` | Checks the metastore, Alembic revision, and Firebird connection. |
 | `GET /docs` | Swagger UI for public and dynamic endpoints. |
 | `GET /openapi.json` | OpenAPI schema for public and dynamic endpoints. |
 
@@ -234,7 +232,7 @@ Also ensure that the Firebird server is not publicly reachable, restrict network
 |---|---|
 | Container exits during startup | Run `docker compose logs --tail=200 fire2api`; confirm that `.env` exists and `ADMIN_API_KEY` is not the public placeholder. |
 | `/health` is unavailable | Check `docker compose ps`, the port mapping, host firewall, and application logs. |
-| `/ready` returns HTTP 503 | Verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
+| `/health` returns HTTP 503 | Check `errors` for metastore or migration failures. For `firebird`, verify Firebird host, port, database path or alias, credentials, network routing, and that `fbclient` is present for native installations. |
 | Admin panel returns to login | Verify `ADMIN_API_KEY` and `ADMIN_SESSION_MINUTES`; expired sessions are revalidated before every administrative action. |
 | Access Key is rejected | Confirm that the key is active and that the complete one-time value was copied at creation. |
 | Dynamic route is missing | Save and activate the route, define every detected placeholder and bind, then trigger the administrative refresh if needed. |

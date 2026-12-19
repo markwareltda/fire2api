@@ -6,7 +6,7 @@ Fire2API é um backend open source FastAPI + NiceGUI que transforma comandos Fir
 
 ## Arquitetura
 
-- `app/main.py`: aplicação, middlewares, health/readiness, startup e montagem da UI.
+- `app/main.py`: aplicação, middlewares, health, startup e montagem da UI.
 - `app/admin`: Admin API oculta do OpenAPI.
 - `app/core`: metastore, migrations, autenticação, loader dinâmico, política SQL, execução, idempotência e auditoria.
 - `app/ui.py`: painel NiceGUI integrado ao mesmo processo FastAPI.
@@ -17,7 +17,7 @@ Uma instância usa uma única conexão Firebird. SQLite é apenas o metastore de
 
 ## Invariantes de compatibilidade
 
-1. Preserve `/api/base/admin/*`, `/api/<route_path>`, `/health`, `/ready`, `/docs` e `/openapi.json`.
+1. Preserve `/api/base/admin/*`, `/api/<route_path>`, `/health`, `/docs` e `/openapi.json`.
 2. `/` serve o painel NiceGUI; `/admin` redireciona para `/`.
 3. Admin permanece fora do OpenAPI; rotas dinâmicas e endpoints públicos permanecem visíveis.
 4. GET mantém `data` como lista e `meta.count/execution_id`.
@@ -113,7 +113,7 @@ O editor de rotas mantém configuração e parâmetros no mesmo modal. Todas as 
 - Estados terminais de execução são imutáveis. Timeout ou cancelamento não podem ser sobrescritos por conclusão tardia do worker.
 - Valide `ORDER_BY`, `LIMIT` e `OFFSET` antes de criar o worker; entrada inválida retorna 4xx e não produz falha Firebird.
 - Testes de regressão dos controles implementados incluem fault injection após commit, rotação da chave administrativa, worker não cancelável, expiração da sessão durante callback, sentinelas em exceções de banco e parâmetros com case misto.
-- `/ready` compara a revision instalada com o head Alembic obtido programaticamente; não fixe o identificador da migration no código.
+- `/health` compara a revision instalada com o head Alembic obtido programaticamente; não fixe o identificador da migration no código.
 - Toda variável documentada precisa ser efetivamente consumida e testada. Não mantenha limite ou controle de segurança que produza falsa expectativa operacional.
 
 ## Verificação obrigatória
@@ -129,7 +129,7 @@ python -m pip_audit -r requirements.txt
 
 Também valide:
 
-- `/health` e `/ready`;
+- `/health` com dependências disponíveis e indisponíveis;
 - CRUD admin e reload automático;
 - todos os métodos dinâmicos;
 - parâmetros path/query/body e detecção automática;
