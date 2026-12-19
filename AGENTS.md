@@ -93,6 +93,12 @@ O editor de rotas mantém configuração e parâmetros no mesmo modal. Todas as 
 - README é a documentação central de apresentação, instalação, API, operação e desenvolvimento.
 - Atualize README, `stack.env`, changelog e testes quando alterar comportamento público.
 
+## Publicação de versões
+
+- Ao publicar uma nova versão na `main`, mantenha a versão em `pyproject.toml`, o `CHANGELOG.md` e a documentação afetada coerentes com as alterações. Use o fluxo de versionamento do projeto (`version.py`) quando aplicável.
+- Antes de publicar, execute os testes relevantes e cumpra os controles preventivos abaixo. Crie e envie a tag `vX.Y.Z` correspondente ao commit da `main` e à versão em `pyproject.toml`; não reutilize nem mova tags existentes.
+- Para cada nova versão publicada na `main`, crie a GitHub Release associada à tag, com título `vX.Y.Z` e descrição clara em inglês baseada no changelog: novidades, correções, incompatibilidades e passos de migração quando houver. Verifique que release, tag e versão coincidem.
+
 ## Controles preventivos de release
 
 - O build Docker parte de checkout limpo e deve excluir `data/`, bancos aninhados, WAL/SHM, logs e qualquer estado runtime em todas as camadas. `/app/data` precisa estar vazio na imagem publicada e um volume novo deve iniciar sem rotas, chaves ou auditoria preexistentes.
