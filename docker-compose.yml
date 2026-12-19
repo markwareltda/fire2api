@@ -1,5 +1,5 @@
 services:
-  fire2api:
+  app:
     build: .
     image: fire2api:local
     pull_policy: build
