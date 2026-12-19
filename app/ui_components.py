@@ -7,7 +7,7 @@ from typing import Any, Literal
 
 from nicegui import ui
 
-PAGE = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
+PAGE = "w-full px-4 sm:px-6 lg:px-8"
 PANEL = "w-full min-w-0 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#111827]"
 ROW = "flex items-center gap-2 min-w-0"
 METHOD_COLORS = {

@@ -151,7 +151,7 @@ def show_test(query_id: int, authorized: Callable[[], bool]) -> None:
                 run_button.enable()
                 run_button.props(remove="loading")
 
-    with ui.dialog() as dialog, ui.element("section").classes("f2-dialog w-full max-w-6xl"):
+    with ui.dialog() as dialog, ui.element("section").classes("f2-dialog w-full"):
         with ui.element("div").classes("f2-card-head"):
             with ui.element("div").classes("min-w-0 flex-1"):
                 heading("Testar rota", "play")

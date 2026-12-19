@@ -2,6 +2,7 @@
 
 ## Não publicado
 
+- O painel, o editor e os testes de rotas aproveitam toda a largura disponível no desktop.
 - A seção de execução e limites agora aceita apenas concorrência global e por chave, teto de linhas, tamanho do lote e tentativas de autenticação. O teto padrão passou para 10.000 linhas.
 - A espera por vaga tem um único prazo de 300 ms. Uma chave saturada deixa as vagas globais livres para outras chaves. A execução expira em 60 s e a desconexão do cliente solicita cancelamento.
 - Histórico de 500 execuções finalizadas, corpo de até 1 MiB, idempotência de 24 h, sessão de 30 min e bloqueio de 5 min por falhas em 60 s passam a ser fixos.
