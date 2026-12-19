@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API SPDATA | Como Criar API REST para SPDATA - Integração Segura - Fire2API</title>
+  <meta name="description" content="Aprenda a criar uma API REST para seu SPDATA. Integre com Power BI, Metabase, n8n e outros sistemas sem expor dados sensíveis.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/api-spdata/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="API SPDATA | Como Criar API REST para SPDATA - Integração Segura - Fire2API">
+  <meta property="og:description" content="Aprenda a criar uma API REST para seu SPDATA. Integre com Power BI, Metabase, n8n e outros sistemas sem expor dados sensíveis.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/api-spdata/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "API SPDATA: Como Criar uma API para seu Sistema SPDATA",
+  "description": "Aprenda a criar uma API REST para seu SPDATA. Integre com Power BI, Metabase, n8n e outros sistemas sem expor dados sensíveis.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/api-spdata/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>API SPDATA: Como Criar uma API para seu Sistema SPDATA</h1><p>13 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Se você trabalha em um hospital, clínica ou instituição de saúde que usa <strong>SPDATA</strong>, provavelmente já sentiu a dor de ter dados "presos" dentro do sistema. Precisa de um relatório customizado? Exporta para Excel. Quer integrar com o Power BI? Mais exportações. Precisa alimentar outro sistema? Scripts, jobs, arquivos intermediários...</p>
+    <p>E se existisse uma forma de <strong>liberar esses dados via API</strong>, de forma segura, mantendo tudo dentro da sua infraestrutura? É exatamente isso que vamos explorar neste guia.</p>
+    <h2>O Que Significa "Criar uma API para o SPDATA"?</h2>
+    <p>Criar uma API (Application Programming Interface) para o SPDATA significa colocar uma<strong>camada de acesso programático</strong> na frente do banco de dados. Em vez de exportar relatórios manualmente, outros sistemas podem "perguntar" diretamente ao SPDATA via requisições HTTP e receber respostas em formato estruturado (JSON).</p>
+    <figure><figcaption>Exemplo de Chamada API</figcaption><pre tabindex="0"><code># Requisição
+GET http://localhost:8000/api/internacoes?data=2024-01-15
+
+# Resposta
+{
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: 12345,
+      &quot;paciente&quot;: &quot;Nome do Paciente&quot;,
+      &quot;leito&quot;: &quot;UTI-01&quot;,
+      &quot;data_entrada&quot;: &quot;2024-01-15&quot;,
+      &quot;convenio&quot;: &quot;SUS&quot;,
+      &quot;aih&quot;: &quot;1234567890123&quot;
+    },
+    ...
+  ],
+  &quot;total&quot;: 45
+}</code></pre></figure>
+    <p>Com APIs, ferramentas como Power BI, Metabase, n8n, aplicativos internos e sistemas corporativos podem acessar dados do SPDATA de forma padronizada, segura e em tempo real.</p>
+    <h2>Por Que o SPDATA Não Tem API Nativa?</h2>
+    <p>O SPDATA é um sistema de gestão hospitalar robusto, mas sua arquitetura foi desenvolvida em uma época em que integrações via API não eram o padrão. O sistema usa banco de dados<strong>Firebird</strong>, oferece relatórios internos e exportações, mas não possui uma API REST nativa para consultas externas.</p>
+    <p>Isso cria alguns desafios para hospitais modernos:</p>
+    <ul>
+  <li>Dependência de relatórios internos do sistema</li>
+  <li>Exportações manuais para Excel/CSV para alimentar BIs</li>
+  <li>Dificuldade em criar dashboards em tempo real</li>
+  <li>Integrações complexas e frágeis (scripts, jobs, arquivos)</li>
+  <li>Dados desatualizados em sistemas externos</li></ul>
+    <h2>A Solução: Camada de API sobre o Banco Firebird</h2>
+    <p>A solução é criar uma <strong>camada de API</strong> que se conecta diretamente ao banco Firebird do SPDATA, sem alterar o sistema em si. Essa camada:</p>
+    <ul>
+  <li>Executa as operações Firebird aprovadas pelo administrador</li>
+  <li>Publica operações compatíveis como endpoints HTTP</li>
+  <li>Exige autenticação por Access Key</li>
+  <li>Retorna dados em JSON para qualquer sistema consumir</li>
+  <li>Roda 100% na infraestrutura do hospital</li></ul>
+    <aside class="notice"><strong>O Fire2API Faz Exatamente Isso</strong>O Fire2API publica operações Firebird compatíveis com a política de cada método. Você cadastra o comando, define os parâmetros, testa e ativa o endpoint no painel.</aside>
+    <h2>Exemplos de Endpoints Úteis para SPDATA</h2>
+    <p>Veja alguns exemplos de APIs que você pode criar para seu SPDATA:</p>
+    <h3>1. Produção SUS (AIH/BPA/APAC)</h3>
+    <figure><figcaption>Endpoint: Produção SUS</figcaption><pre tabindex="0"><code>GET /api/producao-sus?data_inicio=2024-01-01&amp;data_fim=2024-01-31
+
+Resposta:
+{
+  &quot;aih&quot;: {
+    &quot;total&quot;: 450,
+    &quot;valor_estimado&quot;: 1850000.00
+  },
+  &quot;bpa&quot;: {
+    &quot;procedimentos&quot;: 12500,
+    &quot;valor_estimado&quot;: 380000.00
+  },
+  &quot;apac&quot;: {
+    &quot;total&quot;: 85,
+    &quot;valor_estimado&quot;: 125000.00
+  }
+}</code></pre></figure>
+    <h3>2. Ocupação de Leitos</h3>
+    <figure><figcaption>Endpoint: Ocupação</figcaption><pre tabindex="0"><code>GET /api/ocupacao-leitos
+
+Resposta:
+{
+  &quot;setores&quot;: [
+    {&quot;nome&quot;: &quot;UTI Adulto&quot;, &quot;total&quot;: 10, &quot;ocupados&quot;: 8, &quot;taxa&quot;: 80},
+    {&quot;nome&quot;: &quot;UTI Pediátrica&quot;, &quot;total&quot;: 5, &quot;ocupados&quot;: 3, &quot;taxa&quot;: 60},
+    {&quot;nome&quot;: &quot;Enfermaria&quot;, &quot;total&quot;: 50, &quot;ocupados&quot;: 42, &quot;taxa&quot;: 84},
+    {&quot;nome&quot;: &quot;Emergência&quot;, &quot;total&quot;: 20, &quot;ocupados&quot;: 18, &quot;taxa&quot;: 90}
+  ],
+  &quot;total_geral&quot;: {&quot;total&quot;: 85, &quot;ocupados&quot;: 71, &quot;taxa&quot;: 83.5}
+}</code></pre></figure>
+    <h3>3. Faturamento por Convênio</h3>
+    <figure><figcaption>Endpoint: Faturamento</figcaption><pre tabindex="0"><code>GET /api/faturamento-convenio?mes=2024-01
+
+Resposta:
+{
+  &quot;convenios&quot;: [
+    {&quot;nome&quot;: &quot;SUS&quot;, &quot;valor_faturado&quot;: 2500000.00, &quot;valor_glosado&quot;: 85000.00},
+    {&quot;nome&quot;: &quot;Unimed&quot;, &quot;valor_faturado&quot;: 850000.00, &quot;valor_glosado&quot;: 12000.00},
+    {&quot;nome&quot;: &quot;Bradesco Saúde&quot;, &quot;valor_faturado&quot;: 320000.00, &quot;valor_glosado&quot;: 5000.00}
+  ],
+  &quot;total_faturado&quot;: 3670000.00,
+  &quot;total_glosado&quot;: 102000.00
+}</code></pre></figure>
+    <h3>4. Indicadores Assistenciais</h3>
+    <figure><figcaption>Endpoint: Indicadores</figcaption><pre tabindex="0"><code>GET /api/indicadores?periodo=2024-01
+
+Resposta:
+{
+  &quot;tempo_medio_permanencia&quot;: 4.2,
+  &quot;taxa_ocupacao&quot;: 83.5,
+  &quot;giro_leito&quot;: 7.2,
+  &quot;mortalidade_geral&quot;: 2.1,
+  &quot;reinternacao_30dias&quot;: 3.5
+}</code></pre></figure>
+    <h2>Como Criar as APIs na Prática</h2>
+    <ol>
+  <li><strong>Instale o Fire2API no servidor</strong><p>O Fire2API deve rodar na mesma rede do servidor SPDATA/Firebird. Pode ser no mesmo servidor ou em outro da rede interna.</p></li>
+  <li><strong>Configure a conexão com o Firebird</strong><p>Informe host, porta, caminho do banco (.fdb), usuário e senha. Use um usuário com permissão apenas de leitura (SELECT).</p></li>
+  <li><strong>Escreva as queries SQL</strong><p>Crie as consultas que deseja expor: produção SUS, ocupação, faturamento, indicadores, etc. Use parâmetros para filtros (datas, convênios, setores).</p></li>
+  <li><strong>Gere os endpoints REST</strong><p>No Fire2API, cada query vira um endpoint. Defina a URL, método (GET/POST), parâmetros e autenticação.</p></li>
+  <li><strong>Teste as APIs</strong><p>Use ferramentas como Postman, Insomnia ou o próprio navegador para testar os endpoints antes de liberar para consumo.</p></li>
+  <li><strong>Conecte seus sistemas</strong><p>Configure Power BI, Metabase, n8n ou outros sistemas para consumir as APIs. A partir daqui, os dados fluem automaticamente.</p></li></ol>
+    <h2>Comparação: Formas de Acessar Dados do SPDATA</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Método</th><th>Tempo de Setup</th><th>Manutenção</th><th>Atualização</th><th>Segurança</th></tr></thead><tbody>
+    <tr><td>Exportação Manual (Excel)</td><td>Nenhum</td><td>Alta (repetitivo)</td><td>Manual</td><td>Baixa (arquivos soltos)</td></tr>
+    <tr><td>Scripts SQL + Jobs</td><td>Médio</td><td>Média (scripts quebram)</td><td>Agendada</td><td>Média</td></tr>
+    <tr><td>Banco Intermediário</td><td>Alto</td><td>Alta (ETL complexo)</td><td>Defasada</td><td>Média</td></tr>
+    <tr><td>API REST (Fire2API)</td><td>Baixo</td><td>Baixa</td><td>Tempo real</td><td>Alta (autenticação)</td></tr></tbody></table></div>
+    <h2>O Que Você Consegue Fazer com APIs SPDATA</h2>
+    <p>Uma vez que você tem APIs funcionando, as possibilidades se multiplicam:</p>
+    <h3>Dashboards em Tempo Real</h3>
+    <p>Conecte Power BI, Metabase ou Tableau diretamente às APIs. Atualize dashboards automaticamente, sem exportações manuais. Crie painéis de gestão à vista para diretoria, enfermarias e recepção.</p>
+    <h3>Automações e Alertas</h3>
+    <p>Use n8n ou outras ferramentas de automação para criar alertas: glosas acima de X valor, ocupação acima de 90%, AIHs pendentes de faturamento. Receba notificações por email, email ou um canal interno da equipe.</p>
+    <h3>Integrações com Outros Sistemas</h3>
+    <p>Conecte o SPDATA ao ERP corporativo, sistemas de BI da mantenedora/OSS, portais de transparência, aplicativos móveis para médicos, sistemas de gestão de filas.</p>
+    <h3>Aplicações Customizadas</h3>
+    <p>Desenvolva aplicações internas que consomem dados do SPDATA: painel de cirurgias, gestão de leitos, controle de materiais, acompanhamento de pacientes.</p>
+    <h2>Segurança e LGPD: mantenha o processamento sob controle</h2>
+    <p>Uma preocupação comum é a segurança dos dados de pacientes. Com o Fire2API, você tem:</p>
+    <ul>
+  <li>Execução 100% local (on-premises)</li>
+  <li>A aplicação não exige processamento remoto dos dados</li>
+  <li>Autenticação por Access Key em cada endpoint dinâmico</li>
+  <li>Restrição de rede configurada no firewall ou proxy</li>
+  <li>Histórico operacional sem registrar SQL, parâmetros ou respostas</li>
+  <li>Usuário de banco com menor privilégio para cada operação necessária</li></ul>
+    <aside class="notice"><strong>Apoio à governança de dados</strong>Manter a infraestrutura sob controle da instituição pode reduzir pontos de exposição, mas não garante conformidade por si só. Finalidade, minimização, retenção, base legal e processos internos continuam sob responsabilidade da instituição.</aside>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Hospital Regional com Dashboard de Gestão</strong>Um hospital regional no interior de MG criou um painel de gestão à vista usando APIs do SPDATA + Power BI. A diretoria acompanha em tempo real: ocupação por setor, faturamento do dia, AIHs pendentes e indicadores de qualidade. O painel fica em TV na sala de reuniões e é atualizado a cada 15 minutos.</aside>
+    <aside class="notice"><strong>OSS com Integração Corporativa</strong>Uma OSS que administra 3 hospitais precisava consolidar dados de todos os SPDATAs em um único BI corporativo. Usando Fire2API em cada unidade, criaram APIs padronizadas que alimentam um data lake central, permitindo análises comparativas entre hospitais.</aside>
+    <aside class="notice"><strong>Automação ilustrativa de faturamento</strong>Uma equipe pode automatizar o acompanhamento de glosas usando APIs e n8n. Quando uma glosa acima do limite definido é registrada, o coordenador recebe uma notificação em um canal interno para iniciar a análise.</aside>
+    <h2>Próximos Passos</h2>
+    <p>Criar uma API para seu SPDATA não precisa ser um projeto de TI complexo. Com o Fire2API, você pode:</p>
+    <ul>
+  <li>Ter sua primeira API funcionando em menos de 1 hora</li>
+  <li>Começar com 1-2 endpoints e expandir gradualmente</li>
+  <li>Manter tudo rodando on-premises, dentro do hospital</li>
+  <li>Integrar com qualquer ferramenta que consuma APIs REST</li></ul>
+    <aside class="notice"><strong>Pronto para liberar os dados do seu SPDATA?</strong><a href="../../spdata/#cta">Agende um diagnóstico gratuito ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/spdata-n8n/" class="guide"><div><h3>SPDATA para n8n: Como Automatizar</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/dashboard-spdata-power-bi/" class="guide"><div><h3>Dashboard Hospitalar com SPDATA e Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/spdata-bi-lgpd/" class="guide"><div><h3>Extrair Dados do SPDATA para BI com LGPD</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

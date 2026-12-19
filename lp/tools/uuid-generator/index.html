@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerador de UUID v4 | Fire2API</title>
+  <meta name="description" content="Gere UUIDs v4 no navegador para dados de teste, identificadores e desenvolvimento.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/tools/uuid-generator/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Gerador de UUID v4 | Fire2API">
+  <meta property="og:description" content="Gere UUIDs v4 no navegador para dados de teste, identificadores e desenvolvimento.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/tools/uuid-generator/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script src="../../assets/uuid.js" defer></script>
+</head>
+<body class="tool">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="wrap generator">
+  <p class="eyebrow">Ferramenta para desenvolvimento</p>
+  <h1>Gerador de UUID v4</h1>
+  <p class="lead">Gere identificadores no próprio navegador para dados de teste, referências e desenvolvimento.</p>
+  <section class="box">
+    <h2>Novos identificadores</h2>
+    <p>Escolha entre um e dez UUIDs por vez.</p>
+    <form id="generator">
+      <label for="quantity">Quantidade</label>
+      <input id="quantity" type="number" min="1" max="10" value="1" required>
+      <button class="button small">Gerar</button>
+    </form>
+    <noscript>Ative o JavaScript para gerar UUIDs localmente.</noscript>
+    <ul id="values"></ul>
+    <button class="button outline small" type="button" id="copy-all" hidden>Copiar todos</button>
+    <p role="status" id="feedback"></p>
+  </section>
+  <p class="notice">UUID não substitui a chave administrativa recomendada para a Fire2API. Gere essa chave conforme o guia oficial do projeto.</p>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

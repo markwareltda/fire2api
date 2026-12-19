@@ -1,0 +1,132 @@
+.icon { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+main { min-height: 70vh }
+main h1 { font-size: clamp(2.125rem, 4.3vw, 3rem); line-height: 1.13; letter-spacing: -.035em; font-weight: 700 }
+main h2 { line-height: 1.15; letter-spacing: -.025em }
+.banner, .dark { background: #071226; color: white }
+.banner, .groups, .related, .invite, .generator { padding-block: 4rem }
+.banner h1 { max-width: 54rem; margin-top: 1rem }
+.banner h1 + p { margin-top: 1.25rem; font-size: 1.125rem; line-height: 1.8; max-width: 42rem; color: #ccd6e6 }
+.eyebrow { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .16em; color: #1d4ed8 }
+.banner .eyebrow { color: #93c5fd }
+.library, .tool, .related, .crumb { background: #f8fafc }
+.groups section + section { margin-top: 3.5rem }
+.groups h2, .related h2 { font-size: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid #dfe5ee; margin-bottom: 1.5rem }
+.tiles { display: grid; gap: 1.25rem; grid-template-columns: repeat(2, minmax(0,1fr)) }
+.tiles.col3, .related .tiles { grid-template-columns: repeat(3, minmax(0,1fr)) }
+.tiles.col4 { grid-template-columns: repeat(4, minmax(0,1fr)) }
+.guide, .box { background: white; color: var(--ink); border-radius: 1rem; border: 1px solid #dfe5ee; padding: 1.25rem }
+.guide { display: flex; align-items: flex-start; gap: 1rem }
+.guide > div { display: flex; height: 100%; flex-direction: column }
+.guide .icon { color: #1d4ed8; background: #eff6ff; border-radius: .75rem; width: 2.75rem; height: 2.75rem; padding: .75rem }
+.guide h3 { font-size: 1rem; font-weight: 700 }
+.guide p { color: var(--muted); line-height: 1.7; margin: .5rem 0 1rem; font-size: .875rem }
+.guide span { color: #1d4ed8; font-weight: 600; font-size: .875rem; margin-top: auto }
+.guide, a.box { transition: transform .2s, border-color .2s }
+.guide:hover, a.box:hover { transform: translateY(-3px); border-color: #93b9ff }
+.related .guide span { padding-top: 1.25rem }
+
+/* Guides */
+.crumb { border-bottom: 1px solid var(--line); padding-block: 1rem; font-size: .875rem; color: #475569 }
+.crumb a:hover, .case a:not(.button, .box):hover { text-decoration: underline }
+.article article { padding-block: clamp(2rem,5vw,3.5rem) 5rem }
+.article article header { margin-bottom: 3rem }
+.article article header p { margin-top: 1.5rem; color: var(--muted); font-size: .9rem }
+.prose { max-width: 54rem; font-size: 1.0625rem; line-height: 1.7; color: #484851; overflow-wrap: anywhere }
+.prose h2, .prose h3 { margin: 2.5rem 0 1rem; color: var(--ink); line-height: 1.3; letter-spacing: -.015em; font-weight: 700 }
+.prose h3 { font-size: 1.2rem; margin-top: 2rem }
+.prose p, .prose ol, .prose ul { margin-bottom: 1rem }
+.prose :is(ol,ul) { padding-left: 1.5rem }
+.prose li { padding-left: .375rem; margin-block: .5rem }
+.prose li::marker { color: #1d4ed8; font-weight: 600 }
+.prose li strong { color: var(--ink) }
+.prose a, .notice a { color: #1455bb; text-decoration: underline; text-underline-offset: 3px }
+.prose :not(pre) > code { background: var(--pale); padding: .125rem .25rem; border-radius: .3rem; font-size: .86em }
+.prose figure { margin-block: 1.5rem; border-radius: .875rem; overflow: hidden; background: #111827; color: #e2e8f0 }
+.prose figcaption { font-size: .875rem; padding: .75rem 1.25rem; color: #bac9de; border-bottom: 1px solid #ffffff24 }
+.prose pre { padding: 1.25rem; font: .875rem/1.75 var(--mono); overflow: auto }
+.notice { border: 1px solid #c6d9f5; border-radius: .75rem; padding: 1.25rem; margin-block: 1.5rem; font-size: .9375rem; line-height: 1.7; color: #143665; background: #eff6ff }
+.notice.warn { border-color: #ffe3b5; background: #fffbeb; color: #81440c }
+.notice strong:first-child { display: block; margin-bottom: .25rem }
+.notice p:last-child { margin-bottom: 0 }
+.overflow { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; margin-block: 1.5rem }
+table { width: 100%; border-collapse: collapse; background: white; font-size: .9375rem; line-height: 1.55; min-width: 30rem }
+th, td { text-align: left; vertical-align: top; padding: .875rem 1rem; border-bottom: 1px solid var(--line) }
+th { background: #f3f6fb; color: var(--ink); font-weight: 600 }
+tbody tr:last-child td { border-bottom: 0 }
+.invite { text-align: center; background: #1d4ed8; color: white }
+.invite h2 { font-size: clamp(1.875rem, 3.6vw, 2.5rem); max-width: 52rem; margin-inline: auto }
+.invite p { margin: 1.25rem auto 0; max-width: 40rem; line-height: 1.7; color: #eef2ff }
+.invite .actions, .generator .actions { justify-content: center; margin-top: 1.75rem }
+.invite .outline { color: white; background: #ffffff0d; border-color: #ffffff69 }
+.invite .outline:hover { background: #ffffff24 }
+
+/* S.P.DATA */
+.case main { color: #192335; overflow-wrap: anywhere }
+.case main > section:not(.benefits) { padding-block: clamp(4rem,7vw,7rem) }
+.case main > .banner { padding-top: 2.25rem }
+.case .banner nav { display: flex; gap: .75rem; color: #cbd5e1; margin-bottom: 3rem }
+.case .wrap.tiles.col2, .case .banner .tiles { gap: clamp(2rem,4vw,4rem); align-items: center }
+.case .benefits { padding-block: 2.25rem; border-bottom: 1px solid var(--line) }
+.case .intro > p:first-child { color: #1d4ed8; font-size: .9rem; font-weight: 600; margin: 0 0 .625rem }
+.case .intro p { color: #576171 }
+.case .intro h2 { font-size: clamp(1.875rem,3.6vw,2.375rem) }
+.case .intro + * { margin-top: 2rem }
+.case .bold { font-weight: 600 }
+.case .fine { font-size: .8125rem }
+.case .box :is(p,li), .case aside { font-size: .9375rem; line-height: 1.65 }
+.case .box h3 { font-size: 1.125rem; margin-block: .75rem .5rem }
+.case .box p:not(.bold) { color: #526075 }
+.case .box p + p, .case .box p + div { margin-top: .5rem }
+.case .icon { color: #2563eb }
+.case .row { display: flex; align-items: flex-start; gap: .75rem }
+.case ul { list-style: none; padding: 0 }
+.case li { margin-top: 1rem }
+.case .box .tiles { gap: .75rem; margin-block: 1.25rem }
+.case .mono { font: .8125rem/1.7 var(--mono); margin-block: .625rem }
+.case .indent { padding-left: 1rem }
+.case .banner .box, .case .dark, .case .dark .box { background: #0a1730; border-color: #34435d; color: white }
+.case .banner .box, .case .dark .box { background: #ffffff0d }
+.case .banner .actions + p { color: #b4c3d9; margin-top: 1.25rem }
+.case .banner .box p:not(.bold), .case .dark .box p:not(.bold), .case .dark .intro p { color: #cad5e6 }
+.case .banner .button:not(.outline) { background: #2459e3 }
+.case .banner .box .box { display: flex; align-items: center; gap: 1rem; padding: 1rem }
+.case .banner .box > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: .75rem; font-size: .8125rem; margin-bottom: 1.25rem }
+.case .banner .box > div:first-child > div { display: flex; gap: 1rem; align-items: center }
+.case .banner .icon, .case .dark .icon { color: #96bdff }
+.case .banner .box + .icon { margin: .375rem auto }
+.case .banner span.fine { color: #96bdff; font-family: var(--mono) }
+.case .architecture .box.mono { background: #111827; color: #e0edff }
+.case .architecture .box.mono p { font: inherit; color: inherit }
+.case .matrix td:first-child { font-weight: 600; width: 22% }
+.case .questions :is(.intro,.faq) { margin-inline: auto }
+.case .questions .intro { text-align: center }
+
+/* UUID tool */
+.generator { max-width: 48rem; text-align: center }
+.generator h1 { margin-top: 1rem }
+.generator .box { margin-top: 2rem; padding: clamp(1rem,4vw,2rem); text-align: left }
+.generator .box h2 { font-size: 1.25rem }
+.generator .box p { font-size: .9375rem; color: var(--muted); margin-top: .5rem }
+.generator form, .generator li { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap }
+.generator form { margin-block: 1.5rem }
+.generator input { width: 4.5rem; padding: .4rem; border: 1px solid #c5ced8; border-radius: .5rem }
+.generator ul { padding: 0; list-style: none }
+.generator li { justify-content: space-between; padding: .75rem; border-radius: .75rem; background: #f6f8fb; margin-bottom: .5rem }
+.generator li code { font-size: .875rem; overflow-wrap: anywhere }
+.generator li button { color: var(--accent); font-size: .875rem; font-weight: 600 }
+.generator .notice { text-align: left }
+#copy-all { width: 100%; margin-top: 1rem }
+[hidden] { display: none !important }
+
+@media (max-width: 57rem) {
+  .tiles.col4 { grid-template-columns: repeat(2, minmax(0,1fr)) }
+  .case .wrap.tiles.col2, .case .banner .tiles, .tiles.col3 { grid-template-columns: minmax(0, 1fr) }
+  .case .banner h1 { max-width: 40rem }
+}
+@media (max-width: 43rem) {
+  .tiles, .tiles.col4, .related .tiles { grid-template-columns: minmax(0, 1fr) }
+  .prose { font-size: 1rem }
+  .case .wrap.tiles.col2, .case .banner .tiles { gap: 2rem }
+  .generator form label { width: 100% }
+  .guide { padding: 1rem; gap: .75rem }
+}

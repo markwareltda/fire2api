@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fire2API by Markware | Open source APIs for Firebird</title>
+  <meta name="description" content="Turn approved Firebird queries into authenticated APIs, in your infrastructure. An open source project maintained by Markware.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/en/">
+  <link rel="alternate" hreflang="pt-BR" href="https://markwareltda.github.io/fire2api/">
+  <link rel="alternate" hreflang="en" href="https://markwareltda.github.io/fire2api/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fire2API by Markware | Open source APIs for Firebird">
+  <meta property="og:description" content="Turn approved Firebird queries into authenticated APIs, in your infrastructure. An open source project maintained by Markware.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/en/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/fire2api-logo.svg">
+  <link rel="preload" href="../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+  <script type="application/ld+json">[
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Fire2API",
+    "description": "Turn approved Firebird queries into authenticated APIs, in your infrastructure. An open source project maintained by Markware.",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, Linux",
+    "url": "https://markwareltda.github.io/fire2api/en/",
+    "license": "https://github.com/markwareltda/fire2api/blob/main/LICENSE",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "BRL"
+    }
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is Fire2API free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The code is open source, under the Apache 2.0 license. You can use, inspect, and adapt the project within the license terms."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need to send my database to an external service?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. The application runs in your infrastructure and connects to your Firebird server. The project does not host your data."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I still need a backend per integration?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. You register the approved queries and Fire2API publishes the endpoints, with the corresponding documentation."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it support writes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes, within each method policy. Administrative write tests run with rollback before publication."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I expose the instance directly to the internet?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It is not recommended. Keep the service on a private network and use a configured HTTPS edge when external access is required."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I report a problem?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Use the repository Issues for questions and reproducible problems. Vulnerabilities follow the private channel in the security policy."
+        }
+      }
+    ]
+  }
+]</script>
+</head>
+<body class="home">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../en/" class="brand"><img src="../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Main"><a href="#produto">Product</a><a href="#como-funciona">How it works</a><a href="#recursos">Features</a><a href="#seguranca">Security</a><a href="#faq">FAQ</a></nav>
+    <div class="tools"><a href="../conteudo/">Guides</a><a href="../docs/">Docs</a><a class="language" lang="pt-BR" hreflang="pt-BR" aria-label="Português" href="../">EN</a><a href="https://github.com/markwareltda/fire2api" class="button small">Start on GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Open menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Close menu">×</a>
+      <a href="#produto">Product</a><a href="#como-funciona">How it works</a><a href="#recursos">Features</a><a href="#seguranca">Security</a><a href="#faq">FAQ</a><a href="../conteudo/">Guides</a><a href="../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Start on GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section id="produto" class="wrap hero">
+  <div>
+    <h1>Turn Firebird queries into APIs ready to integrate</h1>
+    <p class="lead">Fire2API publishes approved queries and commands as authenticated endpoints, in your infrastructure. No new backend to build for every integration.</p>
+    <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Start on GitHub</a><a href="#como-funciona" class="button outline">See how it works</a></div>
+    <p class="caption">Open source. Runs in your infrastructure. No sign-up.</p>
+  </div>
+  <div class="pipeline">
+    <div class="pipe-title">New route<code>GET</code></div>
+    <div class="stage">
+      <p>Query</p>
+      <code><span><b>SELECT</b> ID, STATUS, TOTAL</span>
+        <span style="--n:1"><b>FROM</b> PEDIDOS</span>
+        <span style="--n:2"><b>WHERE</b> ID = <em>:ID</em></span></code>
+    </div>
+    <div class="stage">
+      <p>Endpoint</p>
+      <code class="endpoint"><span style="--n:3"><b>GET</b> /api/pedidos/{ID}</span><small>f2a_9k2m••••</small></code>
+    </div>
+    <div class="stage">
+      <p>Response</p>
+      <code class="response">
+        <span style="--n:5"><em>200 OK</em></span>
+        <span style="--n:6">{</span>
+        <span style="--n:7">"id": <em>14</em>,</span>
+        <span style="--n:8">"status": <em>"aberto"</em>,</span>
+        <span style="--n:9">"total": <em>320.50</em></span>
+        <span style="--n:10">}</span>
+      </code>
+    </div>
+  </div>
+</section>
+<section id="como-funciona" class="band tint">
+  <div class="wrap split">
+    <div class="intro"><h2>From database to endpoint in three steps</h2><p>One instance serves every integration. The flow is the same for each of them.</p></div>
+    <ol class="steps">
+      <li><h3>Run the instance</h3><p>Execute Fire2API in your infrastructure and connect it to Firebird with a limited-access account.</p></li>
+      <li><h3>Register the query</h3><p>Pick the query, method, path, and parameters in the panel. Test the behavior before publishing.</p></li>
+      <li><h3>Publish the endpoint</h3><p>Create the consumer key and connect the target system, with the generated documentation.</p></li>
+    </ol>
+  </div>
+</section>
+<section id="recursos" class="band wrap">
+  <div class="intro"><h2>What Fire2API controls</h2><p>Every published endpoint inherits the same validation, access, and audit rules.</p></div>
+  <div class="features">
+      <div><h3>Only what was approved</h3><p>Every route starts from an approved query with a defined path, method, and purpose.</p></div>
+      <div><h3>Explicit inputs</h3><p>Path, query, and body parameters with types and rules validated before execution.</p></div>
+      <div><h3>Keys per consumer</h3><p>Each system uses its own revocable key, without ever receiving the database credential.</p></div>
+      <div><h3>Execution history</h3><p>Status and identifiers for every call, gathered for fast diagnosis.</p></div>
+      <div><h3>Write with rollback</h3><p>Administrative write tests run and are rolled back before the route is published.</p></div>
+      <div><h3>Limits and cancellation</h3><p>Timeouts, cancellation, and replay protection contain problematic calls.</p></div>
+  </div>
+</section>
+<section id="casos-de-uso" class="band tint">
+  <div class="wrap">
+    <div class="intro"><h2>Built for teams running Firebird in production</h2><p>The same publishing and access pattern, regardless of where the data goes.</p></div>
+    <div class="cases">
+      <div><h3>BI and reporting</h3><p>Feed dashboards with the slices you need, without opening the database to every tool.</p></div>
+      <div><h3>Automation</h3><p>Connect orchestrators and operational routines over HTTP, with predictable inputs.</p></div>
+      <div><h3>Legacy ERPs</h3><p>Create an integration boundary without replacing the core system.</p></div>
+      <div><h3>Software houses</h3><p>Standardize publishing, access, and diagnostics across projects and clients.</p></div>
+    </div>
+  </div>
+</section>
+<section id="seguranca" class="band wrap split">
+  <div class="intro"><h2>Security by boundary, not by password</h2><p>Fire2API adds controls to the flow. Responsibility for the network and least privilege stays with the operator.</p></div>
+  <div>
+    <div class="security">
+      <div><h3>Separate credentials</h3><p>Administration and consumption use different, revocable access, without exposing the database password.</p></div>
+      <div><h3>Bounded queries</h3><p>A route only runs commands compatible with its method. Anything outside the policy is blocked.</p></div>
+      <div><h3>Controlled execution</h3><p>Explicit transactions, timeouts, and cancellation reduce the impact of problematic calls.</p></div>
+      <div><h3>Intentional exposure</h3><p>For external access, the instance stays behind an HTTPS edge you configure.</p></div>
+    </div>
+    <p class="note">Final security also depends on the network, the proxy, and the privileges granted to the Firebird account.</p>
+  </div>
+</section>
+<section id="comparacao" class="band tint">
+  <div class="wrap">
+    <h2>The difference in daily work</h2>
+    <table class="compare">
+    <thead><tr><th scope="col">Without Fire2API</th><th scope="col">With Fire2API</th></tr></thead>
+    <tbody>
+      <tr><td>A different script or backend for every destination</td><td>One flow to register and publish queries</td></tr>
+      <tr><td>Database credentials spread across integrations</td><td>Separate keys for each consumer</td></tr>
+      <tr><td>Parameters and responses defined ad hoc</td><td>Validated inputs and consistent contracts</td></tr>
+      <tr><td>Failures hunted across isolated services</td><td>History and identifiers gathered in the panel</td></tr>
+    </tbody></table>
+  </div>
+</section>
+<section id="faq" class="wrap band">
+  <h2>Frequently asked questions</h2>
+  <div class="faq">
+      <details><summary>Is Fire2API free?</summary><p>Yes. The code is open source, under the Apache 2.0 license. You can use, inspect, and adapt the project within the license terms.</p></details>
+      <details><summary>Do I need to send my database to an external service?</summary><p>No. The application runs in your infrastructure and connects to your Firebird server. The project does not host your data.</p></details>
+      <details><summary>Do I still need a backend per integration?</summary><p>No. You register the approved queries and Fire2API publishes the endpoints, with the corresponding documentation.</p></details>
+      <details><summary>Does it support writes?</summary><p>Yes, within each method policy. Administrative write tests run with rollback before publication.</p></details>
+      <details><summary>Can I expose the instance directly to the internet?</summary><p>It is not recommended. Keep the service on a private network and use a configured HTTPS edge when external access is required.</p></details>
+      <details><summary>How do I report a problem?</summary><p>Use the repository Issues for questions and reproducible problems. Vulnerabilities follow the private channel in the security policy.</p></details>
+  </div>
+  <a href="https://github.com/markwareltda/fire2api" class="more">Open the project on GitHub</a>
+</section>
+<section class="band tint final">
+  <div class="wrap">
+    <div class="intro"><h2>Your Firebird already has the data. Give it a better path.</h2><p>Explore the code, follow the quick start, and publish your first route.</p></div>
+    <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Start on GitHub</a><a href="../docs/" class="button outline">View documentation</a></div>
+    <p class="caption">Open source, maintained by Markware.</p>
+  </div>
+</section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../en/" class="brand"><img src="../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>An open source layer that turns approved Firebird queries into authenticated APIs.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Product</h2><a href="#produto">Home</a><a href="#como-funciona">How it works</a><a href="#seguranca">Security</a></div>
+      <div><h2>Resources</h2><a href="../docs/">Documentation</a><a href="../conteudo/">Guides</a><a href="../spdata/">S.P.DATA use case</a><a href="../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Project</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribute</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Security</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Open source project maintained by Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacy</a> <a href="https://markware.com.br/terms">Terms</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

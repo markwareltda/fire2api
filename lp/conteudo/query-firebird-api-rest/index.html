@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transformar Query Firebird em API REST | Tutorial Completo - Fire2API</title>
+  <meta name="description" content="Aprenda a criar APIs REST a partir de consultas SQL Firebird. Tutorial passo a passo com exemplos práticos.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/query-firebird-api-rest/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Transformar Query Firebird em API REST | Tutorial Completo - Fire2API">
+  <meta property="og:description" content="Aprenda a criar APIs REST a partir de consultas SQL Firebird. Tutorial passo a passo com exemplos práticos.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/query-firebird-api-rest/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Guia: Transformar Operações Firebird em API",
+  "description": "Aprenda a criar APIs REST a partir de consultas SQL Firebird. Tutorial passo a passo com exemplos práticos.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/query-firebird-api-rest/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Guia: Transformar Operações Firebird em API</h1><p>13 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Você tem um banco de dados <strong>Firebird</strong> cheio de dados valiosos, mas toda vez que precisa integrá-lo com outro sistema, começa a dor de cabeça: drivers, scripts, exportações, arquivos intermediários...</p>
+    <p>E se você pudesse simplesmente <strong>transformar suas queries SQL em APIs REST</strong>? Outros sistemas chamam uma URL, recebem JSON, e pronto. Sem drivers, sem arquivos, sem complicação.</p>
+    <p>Neste tutorial, vamos explorar como fazer isso - tanto de forma manual quanto usando ferramentas que simplificam o processo.</p>
+    <h2>Por Que Expor Firebird via API REST?</h2>
+    <p>APIs REST são o padrão universal de integração. Qualquer linguagem, qualquer plataforma consegue consumir uma API REST. Isso significa que:</p>
+    <ul>
+  <li>Power BI, Metabase, Tableau podem consumir diretamente</li>
+  <li>n8n, Zapier, Make (Integromat) conectam em segundos</li>
+  <li>Aplicações web e mobile acessam sem drivers</li>
+  <li>Microserviços se integram facilmente</li>
+  <li>Você controla exatamente o que é exposto</li></ul>
+    <h2>Opções para Criar APIs a Partir do Firebird</h2>
+    <h3>Opção 1: Desenvolvimento Custom</h3>
+    <p>Você pode desenvolver sua própria API usando frameworks como:</p>
+    <ul>
+  <li>Node.js + Express + node-firebird</li>
+  <li>Python + Flask/FastAPI + fdb</li>
+  <li>Java + Spring Boot + Jaybird</li>
+  <li>C# + ASP.NET + FirebirdSql.Data.FirebirdClient</li></ul>
+    <figure><figcaption>Exemplo: Node.js + Express</figcaption><pre tabindex="0"><code>const express = require(&#x27;express&#x27;);
+const Firebird = require(&#x27;node-firebird&#x27;);
+
+const app = express();
+const options = {
+  host: &#x27;localhost&#x27;,
+  port: 3050,
+  database: &#x27;/path/to/database.fdb&#x27;,
+  user: &#x27;USUARIO_LEITURA&#x27;,
+  password: &#x27;SUA_SENHA&#x27;
+};
+
+app.get(&#x27;/api/clientes&#x27;, (req, res) =&gt; {
+  Firebird.attach(options, (err, db) =&gt; {
+    if (err) return res.status(500).json({ error: err.message });
+
+    db.query(&#x27;SELECT * FROM clientes WHERE ativo = ?&#x27;, [&#x27;S&#x27;], (err, result) =&gt; {
+      db.detach();
+      if (err) return res.status(500).json({ error: err.message });
+      res.json({ data: result });
+    });
+  });
+});
+
+app.listen(3000);</code></pre></figure>
+    <aside class="notice warn"><strong>Desvantagens do Desenvolvimento Custom</strong>Você precisa: configurar ambiente de desenvolvimento, gerenciar dependências, implementar autenticação, criar logs, fazer deploy, manter o código... Para cada nova query, mais código.</aside>
+    <h3>Opção 2: Fire2API (Solução Pronta)</h3>
+    <p>O Fire2API elimina a necessidade de programação. Você:</p>
+    <ol>
+  <li><strong>Conecta ao banco Firebird</strong><p>Configura host, porta, caminho do banco e credenciais.</p></li>
+  <li><strong>Escreve a query SQL</strong><p>A mesma query que você usaria no IBExpert, FlameRobin, etc.</p></li>
+  <li><strong>Define parâmetros</strong><p>Marca quais valores serão variáveis (ex: :data_inicio, :cliente_id).</p></li>
+  <li><strong>Gera o endpoint</strong><p>Fire2API cria automaticamente a API REST com autenticação.</p></li></ol>
+    <h2>Comparação: Custom vs Fire2API</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Aspecto</th><th>Desenvolvimento Custom</th><th>Fire2API</th></tr></thead><tbody>
+    <tr><td>Tempo para primeira API</td><td>1-2 dias</td><td>15 minutos</td></tr>
+    <tr><td>Conhecimento necessário</td><td>Programação backend</td><td>SQL</td></tr>
+    <tr><td>Manutenção</td><td>Código, dependências, deploy</td><td>Configuração simples</td></tr>
+    <tr><td>Autenticação</td><td>Implementar do zero</td><td>Incluída</td></tr>
+    <tr><td>Logs e auditoria</td><td>Implementar do zero</td><td>Incluído</td></tr>
+    <tr><td>Custo</td><td>Horas de desenvolvimento</td><td>Licença Fire2API</td></tr></tbody></table></div>
+    <h2>Tutorial: Criando uma API com Fire2API</h2>
+    <h3>Cenário: API de Produtos</h3>
+    <p>Vamos criar uma API que retorna produtos filtrados por categoria e preço máximo.</p>
+    <h3>Passo 1: Escreva a Query</h3>
+    <figure><figcaption>Query SQL</figcaption><pre tabindex="0"><code>SELECT
+  p.codigo,
+  p.descricao,
+  p.preco_venda,
+  c.nome as categoria,
+  p.estoque_atual
+FROM produtos p
+JOIN categorias c ON p.categoria_id = c.id
+WHERE p.ativo = &#x27;S&#x27;
+  AND (:categoria IS NULL OR c.nome = :categoria)
+  AND (:preco_max IS NULL OR p.preco_venda &lt;= :preco_max)
+ORDER BY p.descricao</code></pre></figure>
+    <h3>Passo 2: Configure no Fire2API</h3>
+    <p>No painel do Fire2API:</p>
+    <ul>
+  <li>Nome do endpoint: produtos</li>
+  <li>Método: GET</li>
+  <li>Parâmetros: categoria (string, opcional), preco_max (number, opcional)</li>
+  <li>Autenticação: Token Bearer</li></ul>
+    <h3>Passo 3: Teste a API</h3>
+    <figure><figcaption>Exemplos de Chamadas</figcaption><pre tabindex="0"><code># Todos os produtos
+GET http://localhost:8000/api/produtos
+
+# Produtos de uma categoria
+GET http://localhost:8000/api/produtos?categoria=Eletrônicos
+
+# Produtos até R$ 100
+GET http://localhost:8000/api/produtos?preco_max=100
+
+# Combinando filtros
+GET http://localhost:8000/api/produtos?categoria=Eletrônicos&amp;preco_max=500</code></pre></figure>
+    <h3>Passo 4: Resposta da API</h3>
+    <figure><figcaption>Resposta JSON</figcaption><pre tabindex="0"><code>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: [
+    {
+      &quot;codigo&quot;: &quot;PROD001&quot;,
+      &quot;descricao&quot;: &quot;Smartphone XYZ&quot;,
+      &quot;preco_venda&quot;: 899.90,
+      &quot;categoria&quot;: &quot;Eletrônicos&quot;,
+      &quot;estoque_atual&quot;: 45
+    },
+    {
+      &quot;codigo&quot;: &quot;PROD002&quot;,
+      &quot;descricao&quot;: &quot;Fone Bluetooth ABC&quot;,
+      &quot;preco_venda&quot;: 149.90,
+      &quot;categoria&quot;: &quot;Eletrônicos&quot;,
+      &quot;estoque_atual&quot;: 120
+    }
+  ],
+  &quot;total&quot;: 2
+}</code></pre></figure>
+    <h2>Boas Práticas para Queries em APIs</h2>
+    <h3>1. Use Parâmetros para Filtros</h3>
+    <figure><figcaption>✅ Com Parâmetros</figcaption><pre tabindex="0"><code>SELECT * FROM vendas
+WHERE data_venda BETWEEN :data_inicio AND :data_fim</code></pre></figure>
+    <figure><figcaption>❌ Sem Parâmetros (hardcoded)</figcaption><pre tabindex="0"><code>SELECT * FROM vendas
+WHERE data_venda BETWEEN &#x27;2024-01-01&#x27; AND &#x27;2024-01-31&#x27;</code></pre></figure>
+    <h3>2. Limite Resultados</h3>
+    <figure><figcaption>Paginação</figcaption><pre tabindex="0"><code>SELECT FIRST :limit SKIP :offset *
+FROM clientes
+ORDER BY nome</code></pre></figure>
+    <h3>3. Selecione Apenas Campos Necessários</h3>
+    <figure><figcaption>✅ Campos Específicos</figcaption><pre tabindex="0"><code>SELECT id, nome, email FROM clientes</code></pre></figure>
+    <figure><figcaption>❌ Todos os Campos</figcaption><pre tabindex="0"><code>SELECT * FROM clientes  -- Evite em produção</code></pre></figure>
+    <h3>4. Use Índices nas Colunas Filtradas</h3>
+    <p>Certifique-se de que as colunas usadas em WHERE e ORDER BY têm índices no banco. Isso melhora drasticamente a performance da API.</p>
+    <h2>Segurança nas APIs</h2>
+    <ul>
+  <li>Sempre use autenticação (tokens)</li>
+  <li>Limite taxa de requisições (rate limiting)</li>
+  <li>Valide e sanitize parâmetros de entrada</li>
+  <li>Use HTTPS em produção</li>
+  <li>Registre logs de acesso</li>
+  <li>Use usuário de banco com permissão apenas de leitura</li></ul>
+    <aside class="notice"><strong>Fire2API Já Inclui</strong>O Fire2API já vem com Access Keys no padrão Bearer, histórico de execução e validação de parâmetros e rate limiting configurável. Você não precisa implementar isso do zero.</aside>
+    <h2>Exemplos de APIs Úteis</h2>
+    <h3>Dashboard de Vendas</h3>
+    <figure><figcaption>Vendas por Período</figcaption><pre tabindex="0"><code>SELECT
+  EXTRACT(MONTH FROM data_venda) as mes,
+  COUNT(*) as total_vendas,
+  SUM(valor_total) as faturamento
+FROM vendas
+WHERE EXTRACT(YEAR FROM data_venda) = :ano
+GROUP BY EXTRACT(MONTH FROM data_venda)
+ORDER BY mes</code></pre></figure>
+    <h3>Estoque Baixo</h3>
+    <figure><figcaption>Produtos com Estoque Crítico</figcaption><pre tabindex="0"><code>SELECT codigo, descricao, estoque_atual, estoque_minimo
+FROM produtos
+WHERE estoque_atual &lt;= estoque_minimo
+  AND ativo = &#x27;S&#x27;
+ORDER BY estoque_atual</code></pre></figure>
+    <h3>Clientes Inativos</h3>
+    <figure><figcaption>Clientes sem Compras Recentes</figcaption><pre tabindex="0"><code>SELECT c.id, c.nome, MAX(v.data_venda) as ultima_compra
+FROM clientes c
+LEFT JOIN vendas v ON c.id = v.cliente_id
+GROUP BY c.id, c.nome
+HAVING MAX(v.data_venda) &lt; DATEADD(-90 DAY TO CURRENT_DATE)
+   OR MAX(v.data_venda) IS NULL</code></pre></figure>
+    <h2>Próximos Passos</h2>
+    <p>Publicar operações Firebird como APIs abre possibilidades de integração sem exigir um backend independente para cada destino. A configuração ainda precisa ser revisada, testada e operada com os controles adequados.</p>
+    <ul>
+  <li>Identifique as queries mais usadas no seu dia a dia</li>
+  <li>Comece com 2-3 endpoints e expanda gradualmente</li>
+  <li>Documente os endpoints para sua equipe</li>
+  <li>Integre com Power BI, n8n ou outros sistemas</li></ul>
+    <aside class="notice"><strong>Pronto para transformar suas queries em APIs?</strong><a href="https://github.com/markwareltda/fire2api">Examinar a Fire2API no GitHub ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/firebird-power-bi/" class="guide"><div><h3>Como Integrar o Firebird no Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-n8n/" class="guide"><div><h3>Como Integrar o Firebird no n8n</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-n8n-power-bi-arquitetura/" class="guide"><div><h3>Firebird + n8n + Power BI: Arquitetura Moderna</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

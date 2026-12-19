@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebird n8n Power BI Arquitetura | Guia de Integração Completo - Fire2API</title>
+  <meta name="description" content="Monte uma arquitetura de dados moderna com Firebird, n8n e Power BI. Automatize, visualize e integre sem trocar de sistema.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/firebird-n8n-power-bi-arquitetura/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Firebird n8n Power BI Arquitetura | Guia de Integração Completo - Fire2API">
+  <meta property="og:description" content="Monte uma arquitetura de dados moderna com Firebird, n8n e Power BI. Automatize, visualize e integre sem trocar de sistema.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/firebird-n8n-power-bi-arquitetura/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Firebird + n8n + Power BI: Arquitetura de Dados Moderna Sem Trocar de Sistema",
+  "description": "Monte uma arquitetura de dados moderna com Firebird, n8n e Power BI. Automatize, visualize e integre sem trocar de sistema.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/firebird-n8n-power-bi-arquitetura/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Firebird + n8n + Power BI: Arquitetura de Dados Moderna Sem Trocar de Sistema</h1><p>15 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Você tem um sistema rodando em <strong>Firebird</strong> há anos. Funciona bem, mas está "desconectado" do mundo moderno de automação e BI. A diretoria quer dashboards no Power BI. O time de operações quer automações. E ninguém quer trocar de sistema.</p>
+    <p>A boa notícia: você não precisa trocar. Neste guia, vamos montar uma <strong>arquitetura de dados moderna</strong> combinando Firebird + APIs + n8n + Power BI, mantendo seu sistema legado intacto.</p>
+    <h2>A Arquitetura Completa</h2>
+    <figure><figcaption>Visão Geral da Arquitetura</figcaption><pre tabindex="0"><code>┌─────────────────────────────────────────────────────────────┐
+│                    SISTEMAS EXISTENTES                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐                  │
+│  │  ERP     │  │  WMS     │  │  CRM     │                  │
+│  │(Firebird)│  │(Firebird)│  │(Firebird)│                  │
+│  └────┬─────┘  └────┬─────┘  └────┬─────┘                  │
+└───────┼─────────────┼─────────────┼────────────────────────┘
+        │             │             │
+        v             v             v
+┌─────────────────────────────────────────────────────────────┐
+│                      FIRE2API                                │
+│         (Camada de APIs REST sobre Firebird)                 │
+│  ┌──────────────────────────────────────────────────────┐   │
+│  │ /api/vendas  /api/estoque  /api/clientes  /api/...   │   │
+│  └──────────────────────────────────────────────────────┘   │
+└───────────────────────┬─────────────────────────────────────┘
+                        │
+          ┌─────────────┼─────────────┐
+          v             v             v
+┌──────────────┐ ┌──────────────┐ ┌──────────────┐
+│     n8n      │ │   Power BI   │ │    Apps      │
+│ (Automação)  │ │    (BI)      │ │  (Custom)    │
+└──────┬───────┘ └──────────────┘ └──────────────┘
+       │
+       v
+┌──────────────────────────────────────────────────┐
+│              DESTINOS/AÇÕES                       │
+│  Email, canais internos, Webhooks, Google Sheets │
+└──────────────────────────────────────────────────┘</code></pre></figure>
+    <h2>Por Que Essa Arquitetura Funciona?</h2>
+    <h3>1. Não Mexe no Sistema Legado</h3>
+    <p>O Firebird continua rodando normalmente. O Fire2API apenas lê dados via SQL (SELECT). Zero risco de impacto no sistema de produção.</p>
+    <h3>2. APIs Padronizadas</h3>
+    <p>Qualquer ferramenta que consuma REST pode usar: Power BI, n8n, aplicações custom, outros sistemas internos. Padrão universal.</p>
+    <h3>3. Automação com n8n</h3>
+    <p>O n8n conecta as APIs a centenas de outros serviços: email, Slack, Google Sheets, webhooks, outros ERPs. Cria fluxos visuais sem programar.</p>
+    <h3>4. BI com Power BI</h3>
+    <p>O Power BI consome as mesmas APIs para criar dashboards. Atualização automática, compartilhamento com equipes, acesso mobile.</p>
+    <h2>Componentes da Arquitetura</h2>
+    <h3>Fire2API: A Camada de APIs</h3>
+    <p>O Fire2API é o coração da arquitetura. Ele:</p>
+    <ul>
+  <li>Conecta ao(s) banco(s) Firebird</li>
+  <li>Transforma queries SQL em endpoints REST</li>
+  <li>Aplica autenticação e controle de acesso</li>
+  <li>Registra logs de todas as requisições</li>
+  <li>Roda 100% on-premises</li></ul>
+    <figure><figcaption>Exemplo de Endpoints</figcaption><pre tabindex="0"><code>GET /api/vendas?data=2024-01-15
+GET /api/estoque-baixo
+GET /api/clientes?cidade=SaoPaulo
+POST /api/pedido/status</code></pre></figure>
+    <h3>n8n: Motor de Automação</h3>
+    <p>O n8n consome as APIs do Fire2API e cria automações:</p>
+    <ul>
+  <li>Relatórios automáticos por email</li>
+  <li>Alertas em canais internos quando indicadores saem do normal</li>
+  <li>Sincronização de dados com outros sistemas</li>
+  <li>Processamento de webhooks de parceiros</li>
+  <li>ETL para data warehouse ou BI</li></ul>
+    <figure><figcaption>Exemplo de Fluxo n8n</figcaption><pre tabindex="0"><code>Schedule (8h)
+    ↓
+HTTP Request → GET /api/vendas-ontem
+    ↓
+IF (total &lt; meta) → Slack: &quot;Alerta: vendas abaixo da meta&quot;
+    ↓
+Email → Relatório para gerencia@empresa.com</code></pre></figure>
+    <h3>Power BI: Visualização</h3>
+    <p>O Power BI também consome as APIs para criar dashboards:</p>
+    <ul>
+  <li>Dashboards de vendas e faturamento</li>
+  <li>Painéis de estoque e logística</li>
+  <li>Indicadores de performance (KPIs)</li>
+  <li>Relatórios compartilhados com equipes</li></ul>
+    <h2>Passo a Passo: Montando a Arquitetura</h2>
+    <ol>
+  <li><strong>Instale o Fire2API</strong><p>Instale em um servidor com acesso aos bancos Firebird. Configure conexões.</p></li>
+  <li><strong>Mapeie as queries necessárias</strong><p>Liste os dados que BI e automações precisam. Crie as queries SQL.</p></li>
+  <li><strong>Configure os endpoints</strong><p>Transforme cada query em endpoint REST. Defina parâmetros e autenticação.</p></li>
+  <li><strong>Instale o n8n (self-hosted)</strong><p>Instale na mesma rede para acesso às APIs. Configure credenciais.</p></li>
+  <li><strong>Crie os fluxos de automação</strong><p>Monte workflows para relatórios, alertas e sincronizações.</p></li>
+  <li><strong>Configure o Power BI</strong><p>Conecte às APIs via Web connector. Monte os dashboards.</p></li>
+  <li><strong>Configure atualizações</strong><p>Defina frequência de atualização no Power BI e agendamentos no n8n.</p></li></ol>
+    <h2>Casos de Uso Combinados</h2>
+    <h3>1. Vendas Diárias com Alerta e Dashboard</h3>
+    <figure><figcaption>Fluxo Completo</figcaption><pre tabindex="0"><code>Firebird (vendas)
+    ↓
+Fire2API → /api/vendas-hoje
+    ↓
+┌───────────────┬────────────────┐
+│     n8n       │    Power BI    │
+│ (Alerta 18h)  │  (Dashboard)   │
+└───────────────┴────────────────┘
+
+n8n: Todo dia às 18h, verifica se vendas &lt; meta.
+     Se sim, envia alerta no Slack.
+
+Power BI: Dashboard atualiza a cada hora.
+          Gerentes acompanham vendas em tempo real.</code></pre></figure>
+    <h3>2. Estoque com Reposição Automática</h3>
+    <figure><figcaption>Fluxo de Estoque</figcaption><pre tabindex="0"><code>Firebird (estoque)
+    ↓
+Fire2API → /api/produtos-estoque-baixo
+    ↓
+n8n (a cada 2h)
+    ↓
+IF produtos.length &gt; 0
+    ↓
+┌─────────────────────────────────┐
+│ 1. Email para compras           │
+│ 2. Linha no Google Sheets       │
+│ 3. Tarefa no Trello/Asana       │
+└─────────────────────────────────┘</code></pre></figure>
+    <h3>3. Integração com Fornecedor via Webhook</h3>
+    <figure><figcaption>Fluxo de Integração</figcaption><pre tabindex="0"><code>Webhook (pedido recebido do fornecedor)
+    ↓
+n8n
+    ↓
+HTTP Request → GET /api/pedido/{id}
+    ↓
+Transform (adapta formato)
+    ↓
+HTTP Request → POST sistema-fornecedor.com/api/confirmar</code></pre></figure>
+    <h2>Vantagens dessa Arquitetura</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Aspecto</th><th>Arquitetura Tradicional</th><th>Firebird + APIs + n8n + BI</th></tr></thead><tbody>
+    <tr><td>Custo de mudança</td><td>Alto (trocar sistema)</td><td>Baixo (adicionar camadas)</td></tr>
+    <tr><td>Risco operacional</td><td>Alto (migração)</td><td>Baixo (apenas leitura)</td></tr>
+    <tr><td>Tempo de implementação</td><td>Meses/anos</td><td>Semanas</td></tr>
+    <tr><td>Flexibilidade</td><td>Limitada ao novo sistema</td><td>Conecta qualquer ferramenta</td></tr>
+    <tr><td>Manutenção legado</td><td>Precisa migrar dados</td><td>Sistema continua funcionando</td></tr></tbody></table></div>
+    <h2>Segurança da Arquitetura</h2>
+    <ul>
+  <li>Fire2API, n8n e Power BI rodam on-premises</li>
+  <li>Dados não precisam sair da rede interna</li>
+  <li>Autenticação por token em todas as APIs</li>
+  <li>Usuário de banco com permissão apenas de leitura</li>
+  <li>Logs centralizados para auditoria</li>
+  <li>Possibilidade de VPN para acesso remoto seguro</li></ul>
+    <aside class="notice"><strong>Zero Dados na Nuvem</strong>Com essa arquitetura 100% on-premises, você atende requisitos de segurança e conformidade (LGPD, auditorias) sem expor dados sensíveis externamente.</aside>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Distribuidora com Vendas e Logística</strong>Uma distribuidora com ERP em Firebird montou essa arquitetura. Power BI mostra vendas por região e vendedor. n8n envia relatórios diários por email e alerta quando caminhões atrasam. Tudo sem alterar o ERP que funciona há 15 anos.</aside>
+    <aside class="notice"><strong>Indústria com Produção e Estoque</strong>Uma indústria conectou o sistema de produção (Firebird) ao BI para dashboards de OEE. n8n monitora níveis de estoque e cria ordens de compra automáticas quando matéria-prima está baixa.</aside>
+    <aside class="notice"><strong>Hospital com SPDATA</strong>Um hospital usando SPDATA (Firebird) criou dashboards de ocupação e faturamento no Power BI. n8n envia alertas de glosas a um canal interno e sincroniza produção SUS com o sistema da secretaria de saúde.</aside>
+    <h2>Próximos Passos</h2>
+    <p>Você não precisa migrar de sistema para ter automação moderna e BI. A arquitetura Firebird + Fire2API + n8n + Power BI permite modernizar sem riscos.</p>
+    <ul>
+  <li>Comece pequeno: 2-3 APIs, 1 dashboard, 1 automação</li>
+  <li>Valide com usuários e expanda gradualmente</li>
+  <li>Documente endpoints e fluxos para a equipe</li>
+  <li>Considere adicionar mais sistemas à arquitetura</li></ul>
+    <aside class="notice"><strong>Pronto para modernizar seu Firebird sem trocar de sistema?</strong><a href="https://github.com/markwareltda/fire2api">Examinar a Fire2API no GitHub ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/firebird-n8n/" class="guide"><div><h3>Como Integrar o Firebird no n8n</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-power-bi/" class="guide"><div><h3>Como Integrar o Firebird no Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/query-firebird-api-rest/" class="guide"><div><h3>Transformar Query Firebird em API REST</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

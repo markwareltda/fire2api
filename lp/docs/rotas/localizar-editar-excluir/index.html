@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Localizar, editar ou excluir uma rota | Documentação Fire2API</title>
+  <meta name="description" content="Use busca, filtros e ações da lista para manter suas rotas organizadas.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/docs/rotas/localizar-editar-excluir/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Localizar, editar ou excluir uma rota | Documentação Fire2API">
+  <meta property="og:description" content="Use busca, filtros e ações da lista para manter suas rotas organizadas.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/docs/rotas/localizar-editar-excluir/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../../assets/docs.css">
+  <script src="../../../assets/docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="manual">
+  <aside class="sidebar">
+    <details open id="chapters">
+      <summary>Central de ajuda</summary>
+      <search hidden>
+        <label for="search">Buscar na documentação</label>
+        <input type="search" id="search" autocomplete="off" placeholder="Pesquisar…">
+        <p role="status"></p>
+      </search>
+      <nav id="topics" aria-label="Documentação">
+<section><h2>Início</h2>
+<a href="../../../docs/">Visão geral</a>
+</section>
+<section><h2>Primeiros passos</h2>
+<a href="../../../docs/primeiros-passos/introducao/">Entender a Fire2API</a>
+<a href="../../../docs/primeiros-passos/conceitos-basicos/">Conhecer os conceitos básicos</a>
+<a href="../../../docs/primeiros-passos/entrar-no-painel/">Entrar no painel</a>
+<a href="../../../docs/primeiros-passos/primeiro-endpoint/">Criar seu primeiro endpoint</a>
+</section>
+<section><h2>Rotas</h2>
+<a href="../../../docs/rotas/criar-rota/">Criar uma rota</a>
+<a href="../../../docs/rotas/configurar-parametros/">Configurar parâmetros</a>
+<a href="../../../docs/rotas/testar-e-publicar/">Testar e publicar uma rota</a>
+<a href="../../../docs/rotas/localizar-editar-excluir/" aria-current="page">Localizar, editar ou excluir uma rota</a>
+</section>
+<section><h2>Access Keys</h2>
+<a href="../../../docs/acesso/criar-access-key/">Criar uma Access Key</a>
+<a href="../../../docs/acesso/gerenciar-access-keys/">Gerenciar Access Keys</a>
+</section>
+<section><h2>Fluxos principais</h2>
+<a href="../../../docs/fluxos/publicar-uma-integracao/">Publicar uma integração</a>
+<a href="../../../docs/fluxos/liberar-acesso-ao-consumidor/">Liberar acesso ao consumidor</a>
+<a href="../../../docs/fluxos/revisar-uma-integracao-com-falha/">Revisar uma integração com falha</a>
+</section>
+<section><h2>Acompanhamento</h2>
+<a href="../../../docs/acompanhamento/entender-o-dashboard/">Entender o Dashboard</a>
+<a href="../../../docs/acompanhamento/acompanhar-e-cancelar-execucoes/">Acompanhar e cancelar execuções</a>
+<a href="../../../docs/acompanhamento/verificar-sistema-e-swagger/">Verificar a instância e abrir o Swagger</a>
+</section>
+<section><h2>Problemas comuns</h2>
+<a href="../../../docs/problemas-comuns/">Resolver problemas comuns</a>
+<a href="../../../docs/problemas-comuns/nao-consigo-entrar/">Não consigo entrar no painel</a>
+<a href="../../../docs/problemas-comuns/rota-nao-aparece/">A rota não aparece</a>
+<a href="../../../docs/problemas-comuns/teste-da-rota-falhou/">O teste da rota falhou</a>
+<a href="../../../docs/problemas-comuns/access-key-rejeitada/">A Access Key foi rejeitada</a>
+<a href="../../../docs/problemas-comuns/execucao-nao-termina/">A execução não termina</a>
+</section>
+<section><h2>Referência</h2>
+<a href="../../../docs/perguntas-frequentes/">Perguntas frequentes</a>
+<a href="../../../docs/glossario/">Glossário</a>
+<a href="../../../docs/suporte/">Pedir suporte</a>
+</section>
+      </nav>
+    </details>
+  </aside>
+  <article class="prose">
+    <header>
+      <a href="../../../docs/">Documentação</a>
+      <h1>Localizar, editar ou excluir uma rota</h1>
+      <p>Use busca, filtros e ações da lista para manter suas rotas organizadas.</p>
+    </header>
+<p>A tela <strong>Rotas</strong> reúne todas as operações cadastradas e permite encontrá-las por caminho, método, tag ou status.</p>
+<h2 id="localizar-uma-rota">Localizar uma rota</h2>
+<ol>
+<li>Digite parte do caminho, método ou tag em <strong>Buscar</strong>.</li>
+<li>Se necessário, escolha um <strong>Método</strong>.</li>
+<li>Filtre o <strong>Status</strong> por Ativas ou Inativas.</li>
+<li>Confira a quantidade de rotas encontrada.</li>
+</ol>
+<h2 id="editar-uma-rota">Editar uma rota</h2>
+<ol>
+<li>Clique em <strong>Editar</strong>.</li>
+<li>Altere os campos ou parâmetros necessários.</li>
+<li>Clique em <strong>Salvar rota</strong>.</li>
+<li>Execute um novo teste antes de liberar a alteração.</li>
+</ol>
+<p>Se tentar sair com mudanças pendentes, o painel perguntará se deseja descartá-las.</p>
+<h2 id="excluir-uma-rota">Excluir uma rota</h2>
+<ol>
+<li>Clique no ícone de exclusão.</li>
+<li>Confira o método e o caminho exibidos na confirmação.</li>
+<li>Clique em <strong>Excluir rota</strong>.</li>
+</ol>
+<aside class="notice warn"><strong>A exclusão é permanente</strong><p>Se você só precisa interromper o consumo por um período, edite a rota e desligue <strong>Rota ativa</strong> em vez de excluí-la.</p></aside>
+<h2 id="como-saber-se-deu-certo">Como saber se deu certo</h2>
+<p>Após editar, a lista mostrará as informações atualizadas. Após excluir, a rota deixará de aparecer e não poderá mais ser usada.</p>
+<h2 id="guias-relacionados">Guias relacionados</h2>
+<ul>
+<li><a href="../../../docs/rotas/testar-e-publicar/">Testar e publicar uma rota</a></li>
+<li><a href="../../../docs/problemas-comuns/rota-nao-aparece/">A rota não aparece</a></li>
+</ul>
+    <nav class="siblings" aria-label="Navegar entre guias">
+      <a href="../../../docs/rotas/testar-e-publicar/"><span>← Anterior</span>Testar e publicar uma rota</a>
+      <a href="../../../docs/acesso/criar-access-key/"><span>Próximo →</span>Criar uma Access Key</a>
+    </nav>
+  </article>
+  <aside class="outline-nav"><nav aria-label="Nesta página"><h2>Nesta página</h2><a href="#localizar-uma-rota">Localizar uma rota</a><a href="#editar-uma-rota">Editar uma rota</a><a href="#excluir-uma-rota">Excluir uma rota</a><a href="#como-saber-se-deu-certo">Como saber se deu certo</a><a href="#guias-relacionados">Guias relacionados</a></nav></aside>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../../#produto">Início</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../../docs/">Documentação</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../spdata/">Caso de uso S.P.DATA</a><a href="../../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

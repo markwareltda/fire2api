@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Firebird Power BI Sem ODBC | Integração via API REST - Fire2API</title>
+  <meta name="description" content="Compare ODBC vs API REST para conectar Firebird ao Power BI. Guia prático para usar APIs em vez de drivers.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/firebird-power-bi-api-rest/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Firebird Power BI Sem ODBC | Integração via API REST - Fire2API">
+  <meta property="og:description" content="Compare ODBC vs API REST para conectar Firebird ao Power BI. Guia prático para usar APIs em vez de drivers.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/firebird-power-bi-api-rest/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Firebird no Power BI com API REST (Sem ODBC)",
+  "description": "Compare ODBC vs API REST para conectar Firebird ao Power BI. Guia prático para usar APIs em vez de drivers.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/firebird-power-bi-api-rest/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Firebird no Power BI com API REST (Sem ODBC)</h1><p>11 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Se você já tentou conectar <strong>Firebird</strong> ao <strong>Power BI</strong> usando ODBC, sabe que funciona - mas também sabe das dores: instalar drivers em cada máquina, configurar gateway para o Power BI Service, lidar com problemas de versão...</p>
+    <p>Existe uma alternativa mais moderna: usar <strong>APIs REST</strong>. Neste guia, vamos comparar as duas abordagens e mostrar como configurar a integração via API.</p>
+    <h2>ODBC vs API REST: Qual Escolher?</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Aspecto</th><th>ODBC</th><th>API REST</th></tr></thead><tbody>
+    <tr><td>Instalação</td><td>Driver em cada máquina</td><td>Nenhuma no cliente</td></tr>
+    <tr><td>Power BI Desktop</td><td>Funciona</td><td>Funciona</td></tr>
+    <tr><td>Power BI Service</td><td>Precisa de Gateway</td><td>Funciona direto*</td></tr>
+    <tr><td>Manutenção</td><td>Atualizar drivers</td><td>Gerenciar API</td></tr>
+    <tr><td>Segurança</td><td>String de conexão</td><td>Token de autenticação</td></tr>
+    <tr><td>Concorrência</td><td>Uma conexão por usuário</td><td>Limites administrados pela camada de API</td></tr>
+    <tr><td>Transformações</td><td>No Power Query</td><td>Na API ou Power Query</td></tr></tbody></table></div>
+    <p>*Se a API for acessível pelo Power BI Service (IP público ou VPN). Para APIs internas, você ainda precisará de Gateway, mas a configuração é mais simples que ODBC.</p>
+    <h2>Por Que API REST é Melhor para Muitos Cenários?</h2>
+    <h3>1. Zero Instalação no Cliente</h3>
+    <p>Com API REST, usuários do Power BI Desktop não precisam instalar nada. Abrem o Power BI, conectam à API via "Obter Dados &gt; Web" e pronto. Isso simplifica muito a distribuição de relatórios em equipes grandes.</p>
+    <h3>2. Melhor para Power BI Service</h3>
+    <p>O Power BI Service (versão web/cloud) não executa ODBC diretamente. Você precisa de um Gateway on-premises para fazer a ponte. Com APIs, se elas estiverem acessíveis (IP público ou VPN), o Service pode consumir diretamente.</p>
+    <h3>3. Limites e Performance</h3>
+    <p>Uma camada de API permite definir limites de concorrência, timeout e quantidade de linhas. Cache, quando necessário, deve ser implementado em uma camada externa e validado conforme a sensibilidade e a atualização dos dados.</p>
+    <h3>4. Segurança Granular</h3>
+    <p>Com APIs, você pode ter endpoints diferentes para diferentes relatórios, cada um com seu próprio controle de acesso. Com ODBC, o usuário geralmente tem acesso a todo o banco (ou precisa de views para limitar).</p>
+    <h2>Como Configurar a Integração via API REST</h2>
+    <h3>Passo 1: Criar as APIs no Fire2API</h3>
+    <p>Primeiro, você precisa de APIs que exponham os dados do Firebird. No Fire2API:</p>
+    <ol>
+  <li><strong>Conecte ao banco Firebird</strong><p>Configure host, porta, caminho do banco e credenciais de leitura.</p></li>
+  <li><strong>Escreva as queries SQL</strong><p>Crie consultas para os dados que precisa visualizar no Power BI.</p></li>
+  <li><strong>Gere os endpoints REST</strong><p>Defina URL, parâmetros e autenticação para cada endpoint.</p></li></ol>
+    <figure><figcaption>Exemplo: Query de Vendas</figcaption><pre tabindex="0"><code>SELECT
+  v.data_venda,
+  c.nome as cliente,
+  p.descricao as produto,
+  v.quantidade,
+  v.valor_unitario,
+  v.valor_total
+FROM vendas v
+JOIN clientes c ON v.cliente_id = c.id
+JOIN produtos p ON v.produto_id = p.id
+WHERE v.data_venda BETWEEN :data_inicio AND :data_fim</code></pre></figure>
+    <p>Essa query vira um endpoint como:</p>
+    <figure><figcaption>Endpoint Gerado</figcaption><pre tabindex="0"><code>GET http://localhost:8000/api/vendas?data_inicio=2024-01-01&amp;data_fim=2024-01-31</code></pre></figure>
+    <h3>Passo 2: Conectar no Power BI Desktop</h3>
+    <ol>
+  <li><strong>Vá em Obter Dados &gt; Web</strong><p>No Power BI Desktop, clique em "Obter Dados" e selecione "Web".</p></li>
+  <li><strong>Insira a URL da API</strong><p>Cole a URL completa do endpoint, incluindo parâmetros.</p></li>
+  <li><strong>Configure autenticação</strong><p>Se a API usa token, selecione "Avançado" e adicione o header Authorization.</p></li>
+  <li><strong>Expanda o JSON</strong><p>Use o Power Query para expandir os dados JSON em colunas.</p></li></ol>
+    <figure><figcaption>Configuração Avançada no Power BI</figcaption><pre tabindex="0"><code>URL: http://localhost:8000/api/vendas
+Cabeçalhos HTTP:
+  Authorization: Bearer seu-token-aqui
+  Content-Type: application/json</code></pre></figure>
+    <h3>Passo 3: Transformar Dados no Power Query</h3>
+    <p>Os dados da API vêm em JSON. Use o Power Query para:</p>
+    <ul>
+  <li>Expandir o objeto "data" em linhas</li>
+  <li>Converter tipos (texto para data, número, etc.)</li>
+  <li>Renomear colunas se necessário</li>
+  <li>Criar colunas calculadas</li></ul>
+    <aside class="notice"><strong>Dica: Use Parâmetros</strong>Crie parâmetros no Power BI para data_inicio e data_fim. Assim, você pode alterar o período analisado sem editar a query manualmente.</aside>
+    <h2>Exemplo Completo: Dashboard de Vendas</h2>
+    <h3>1. Endpoint da API</h3>
+    <figure><figcaption>Resposta da API /api/vendas</figcaption><pre tabindex="0"><code>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: [
+    {
+      &quot;data_venda&quot;: &quot;2024-01-15&quot;,
+      &quot;cliente&quot;: &quot;Empresa ABC&quot;,
+      &quot;produto&quot;: &quot;Produto X&quot;,
+      &quot;quantidade&quot;: 10,
+      &quot;valor_unitario&quot;: 100.00,
+      &quot;valor_total&quot;: 1000.00
+    },
+    ...
+  ],
+  &quot;total&quot;: 150
+}</code></pre></figure>
+    <h3>2. Power Query M</h3>
+    <figure><figcaption>Código M no Power Query</figcaption><pre tabindex="0"><code>let
+    Fonte = Json.Document(
+        Web.Contents(
+            &quot;http://localhost:8000/api/vendas&quot;,
+            [
+                Query = [
+                    data_inicio = &quot;2024-01-01&quot;,
+                    data_fim = &quot;2024-01-31&quot;
+                ],
+                Headers = [
+                    Authorization = &quot;Bearer seu-token&quot;
+                ]
+            ]
+        )
+    ),
+    Dados = Fonte[data],
+    Tabela = Table.FromList(Dados, Splitter.SplitByNothing()),
+    Expandido = Table.ExpandRecordColumn(Tabela, &quot;Column1&quot;,
+        {&quot;data_venda&quot;, &quot;cliente&quot;, &quot;produto&quot;, &quot;quantidade&quot;, &quot;valor_unitario&quot;, &quot;valor_total&quot;})
+in
+    Expandido</code></pre></figure>
+    <h2>Cuidados e Boas Práticas</h2>
+    <ul>
+  <li>Use HTTPS se a API for acessada fora da rede local</li>
+  <li>Implemente rate limiting para evitar sobrecarga</li>
+  <li>Dimensione concorrência, timeout e volume de resposta</li>
+  <li>Documente os endpoints para outros usuários</li>
+  <li>Monitore logs de acesso</li></ul>
+    <aside class="notice"><strong>Vantagem Fire2API</strong>O Fire2API inclui Access Keys, histórico operacional e CORS por allowlist. A publicação externa ainda exige uma borda HTTPS e controles de rede definidos pelo operador.</aside>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Distribuidora com Equipe de Vendas</strong>Uma distribuidora com 30 vendedores precisava dar acesso a dashboards de performance. Com APIs REST, cada vendedor acessa o Power BI Desktop sem instalar drivers. O relatório conecta à API central e filtra dados automaticamente por região.</aside>
+    <aside class="notice"><strong>Rede de Franquias</strong>Uma rede de franquias com sistema em Firebird usa APIs para alimentar o Power BI Service. Cada franqueado acessa um workspace com dashboards filtrados por sua loja. Tudo funciona via web, sem instalação local.</aside>
+    <h2>Quando Usar ODBC vs API REST</h2>
+    <ul>
+  <li>ODBC: poucos usuários, ambiente controlado, queries ad-hoc</li>
+  <li>API REST: muitos usuários, Power BI Service, dados predefinidos</li>
+  <li>API HTTP: quando precisa de operações predefinidas e acesso autenticado</li>
+  <li>ODBC: quando precisa explorar livremente todas as tabelas</li></ul>
+    <aside class="notice"><strong>Pronto para conectar Firebird ao Power BI via API?</strong><a href="https://github.com/markwareltda/fire2api">Examinar a Fire2API no GitHub ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/firebird-power-bi/" class="guide"><div><h3>Como Integrar o Firebird no Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/query-firebird-api-rest/" class="guide"><div><h3>Transformar Query Firebird em API REST</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-n8n/" class="guide"><div><h3>Como Integrar o Firebird no n8n</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

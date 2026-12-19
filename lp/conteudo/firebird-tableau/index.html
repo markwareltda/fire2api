@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Como Integrar Firebird com Tableau | Guia Completo ODBC e API - Fire2API</title>
+  <meta name="description" content="Aprenda a conectar Firebird ao Tableau. Passo a passo com ODBC e alternativa via API REST para dashboards corporativos.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/firebird-tableau/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Como Integrar Firebird com Tableau | Guia Completo ODBC e API - Fire2API">
+  <meta property="og:description" content="Aprenda a conectar Firebird ao Tableau. Passo a passo com ODBC e alternativa via API REST para dashboards corporativos.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/firebird-tableau/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Como Integrar Firebird com Tableau",
+  "description": "Aprenda a conectar Firebird ao Tableau. Passo a passo com ODBC e alternativa via API REST para dashboards corporativos.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/firebird-tableau/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Como Integrar Firebird com Tableau</h1><p>9 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>O <strong>Tableau</strong> é uma das ferramentas de visualização de dados mais poderosas do mercado corporativo. Mas assim como outras ferramentas de BI, não possui um conector nativo para <strong>Firebird</strong>. Neste guia, vamos explorar as opções para fazer essa integração funcionar.</p>
+    <h2>Opções de Conexão Firebird + Tableau</h2>
+    <p>Para conectar Firebird ao Tableau, você tem basicamente três caminhos:</p>
+    <ul>
+  <li>ODBC: usar o driver ODBC do Firebird com o conector genérico do Tableau</li>
+  <li>API REST: expor dados via API e usar o Web Data Connector</li>
+  <li>Banco intermediário: replicar dados para PostgreSQL/MySQL</li></ul>
+    <h2>Opção 1: Conectar via ODBC</h2>
+    <p>O Tableau suporta conexões ODBC genéricas, o que permite usar o driver ODBC do Firebird.</p>
+    <ol>
+  <li><strong>Instale o driver ODBC do Firebird</strong><p>Baixe do site oficial (firebirdsql.org) e instale na mesma arquitetura do Tableau (32 ou 64 bits).</p></li>
+  <li><strong>Configure uma fonte de dados ODBC</strong><p>No Windows, abra "Fontes de Dados ODBC", adicione uma nova fonte de sistema usando o driver Firebird.</p></li>
+  <li><strong>No Tableau, conecte via "Other Databases (ODBC)"</strong><p>Vá em Connect &gt; More &gt; Other Databases (ODBC) e selecione a fonte de dados configurada.</p></li>
+  <li><strong>Configure credenciais e teste</strong><p>Insira usuário e senha do Firebird e teste a conexão.</p></li></ol>
+    <figure><figcaption>Configuração DSN ODBC</figcaption><pre tabindex="0"><code>Nome: FirebirdDSN
+Driver: Firebird/InterBase(r) driver
+Database: servidor:C:\dados\banco.fdb
+User: USUARIO_LEITURA
+Character Set: UTF8</code></pre></figure>
+    <aside class="notice warn"><strong>Limitações do ODBC no Tableau</strong>Conexões ODBC no Tableau podem ter performance limitada em datasets grandes. O Tableau tenta otimizar queries, mas nem sempre o driver ODBC traduz corretamente. Monitore a performance em dashboards complexos.</aside>
+    <h2>Opção 2: Conectar via Web Data Connector (API REST)</h2>
+    <p>Uma alternativa mais moderna é usar o <strong>Web Data Connector</strong> do Tableau, que permite consumir dados de APIs REST.</p>
+    <h3>Como Funciona</h3>
+    <figure><figcaption>Arquitetura</figcaption><pre tabindex="0"><code>Firebird → Fire2API (APIs REST) → Web Data Connector → Tableau</code></pre></figure>
+    <p>O Web Data Connector é uma página HTML/JavaScript que o Tableau carrega para buscar dados de APIs. Você pode criar um WDC customizado ou usar ferramentas que simplificam isso.</p>
+    <h3>Vantagens da Abordagem API</h3>
+    <ul>
+  <li>Mais controle sobre transformações de dados</li>
+  <li>Funciona com Tableau Server e Tableau Online</li>
+  <li>Autenticação por Access Key</li>
+  <li>Operações e parâmetros predefinidos</li></ul>
+    <h2>Comparação: ODBC vs Web Data Connector</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Aspecto</th><th>ODBC</th><th>Web Data Connector</th></tr></thead><tbody>
+    <tr><td>Setup</td><td>Médio</td><td>Médio/Alto</td></tr>
+    <tr><td>Performance</td><td>Variável</td><td>Depende da operação e da infraestrutura</td></tr>
+    <tr><td>Tableau Online</td><td>Não (precisa Bridge)</td><td>Sim</td></tr>
+    <tr><td>Manutenção</td><td>Baixa</td><td>Média</td></tr>
+    <tr><td>Flexibilidade</td><td>Acesso direto às tabelas</td><td>Endpoints predefinidos</td></tr></tbody></table></div>
+    <h2>Cuidados com Segurança</h2>
+    <ul>
+  <li>Use credenciais de leitura apenas</li>
+  <li>Limite acesso por IP quando possível</li>
+  <li>Evite expor dados sensíveis diretamente</li>
+  <li>Use SSL/TLS para conexões remotas</li>
+  <li>Documente acessos para auditoria</li></ul>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Grupo Empresarial com BI Corporativo</strong>Um grupo com várias empresas usa ERPs em Firebird. O Tableau corporativo conecta via ODBC a cada banco, consolidando dados de vendas, estoque e financeiro em dashboards executivos. O acesso é via Tableau Server com permissões por empresa.</aside>
+    <aside class="notice"><strong>Varejo com Dashboard de Vendas</strong>Uma rede de lojas com sistema PDV em Firebird usa APIs REST para alimentar o Tableau. Cada loja tem endpoints locais, e um consolidador central agrega os dados para dashboards de performance nacional.</aside>
+    <h2>Próximos Passos</h2>
+    <ul>
+  <li>Para Tableau Desktop local: ODBC é suficiente</li>
+  <li>Para Tableau Server/Online: considere Web Data Connector</li>
+  <li>Para dados sensíveis: priorize execução on-premises</li>
+  <li>Para datasets grandes: avalie paginação, limites e performance</li></ul>
+    <aside class="notice"><strong>Quer simplificar a integração Firebird + Tableau?</strong><a href="https://github.com/markwareltda/fire2api">Examinar a Fire2API no GitHub ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/firebird-power-bi/" class="guide"><div><h3>Como Integrar o Firebird no Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-metabase/" class="guide"><div><h3>Como Integrar Firebird com Metabase</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-power-bi-api-rest/" class="guide"><div><h3>Firebird no Power BI com API REST (Sem ODBC)</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

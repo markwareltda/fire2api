@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SPDATA para n8n | Automatize Faturamento e Indicadores Hospitalares - Fire2API</title>
+  <meta name="description" content="Aprenda a integrar SPDATA ao n8n para automatizar faturamento SUS, alertas de glosas e relatórios hospitalares.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/spdata-n8n/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="SPDATA para n8n | Automatize Faturamento e Indicadores Hospitalares - Fire2API">
+  <meta property="og:description" content="Aprenda a integrar SPDATA ao n8n para automatizar faturamento SUS, alertas de glosas e relatórios hospitalares.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/spdata-n8n/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "SPDATA para n8n: Como Automatizar Rotinas Hospitalares",
+  "description": "Aprenda a integrar SPDATA ao n8n para automatizar faturamento SUS, alertas de glosas e relatórios hospitalares.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/spdata-n8n/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>SPDATA para n8n: Como Automatizar Rotinas Hospitalares</h1><p>11 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Hospitais e instituições de saúde que usam <strong>SPDATA</strong> enfrentam um desafio comum: os dados estão "presos" dentro do sistema, dificultando automações e integrações com outras ferramentas. Relatórios manuais, exportações em planilhas, alertas que dependem de alguém lembrar de verificar...</p>
+    <p>E se você pudesse automatizar tudo isso? Receber alertas de glosas, enviar relatórios de produção SUS automaticamente, sincronizar dados com outros sistemas - tudo sem intervenção manual, rodando 24/7.</p>
+    <p>Neste guia, vamos mostrar como integrar <strong>SPDATA</strong> ao <strong>n8n</strong> usando APIs REST geradas pelo Fire2API, criando automações poderosas para sua instituição.</p>
+    <h2>O Que é o n8n e Por Que Usá-lo com SPDATA?</h2>
+    <p>O n8n é uma plataforma de automação de fluxos que permite conectar sistemas, APIs e serviços sem precisar programar. É como um "IFTTT para empresas", mas muito mais poderoso e com a possibilidade de rodar dentro da sua própria infraestrutura (self-hosted).</p>
+    <p>Para hospitais que usam SPDATA, o n8n pode automatizar:</p>
+    <ul>
+  <li>Envio automático de relatórios de produção SUS (AIH, BPA, APAC)</li>
+  <li>Alertas de glosas acima de determinado valor</li>
+  <li>Notificações de vencimento de autorizações</li>
+  <li>Sincronização de dados com sistemas corporativos</li>
+  <li>Relatórios diários de ocupação e faturamento</li>
+  <li>Alertas de indicadores fora do esperado</li></ul>
+    <h2>Entendendo a Arquitetura: SPDATA → Fire2API → n8n</h2>
+    <p>O SPDATA roda sobre um banco de dados <strong>Firebird</strong>. O Fire2API conecta-se a esse banco e transforma suas queries SQL em APIs REST seguras. O n8n então consome essas APIs para criar automações.</p>
+    <figure><figcaption>Arquitetura da Integração</figcaption><pre tabindex="0"><code>SPDATA (sistema hospitalar)
+    ↓
+Banco Firebird (dados do SPDATA)
+    ↓
+Fire2API (APIs REST locais)
+    ↓
+n8n (automação de fluxos)
+    ↓
+Destinos: Email, canais internos, Power BI, outros sistemas</code></pre></figure>
+    <aside class="notice"><strong>Importante</strong>O Fire2API não altera o SPDATA. Ele apenas lê dados do banco Firebird, sem interferir no funcionamento do sistema. É uma camada adicional, não uma substituição.</aside>
+    <h2>Exemplos de Automações para Hospitais com SPDATA</h2>
+    <h3>1. Relatório Diário de Produção SUS</h3>
+    <p>Envie automaticamente um resumo da produção SUS do dia anterior para a equipe de faturamento, toda manhã às 7h.</p>
+    <figure><figcaption>Fluxo: Relatório SUS Diário</figcaption><pre tabindex="0"><code>Trigger: Schedule (todo dia às 7h)
+    ↓
+HTTP Request: GET /api/producao-sus-ontem
+    ↓
+Dados retornados:
+{
+  &quot;aih_abertas&quot;: 45,
+  &quot;aih_faturadas&quot;: 38,
+  &quot;bpa_procedimentos&quot;: 1250,
+  &quot;valor_total_estimado&quot;: 185000.00
+}
+    ↓
+Set: Formata mensagem com os dados
+    ↓
+Email: Envia para faturamento@hospital.com.br</code></pre></figure>
+    <h3>2. Alerta de Glosas Significativas</h3>
+    <p>Monitore glosas a cada hora e envie alerta imediato quando uma glosa acima de R$ 5.000 for registrada.</p>
+    <figure><figcaption>Fluxo: Alerta de Glosas</figcaption><pre tabindex="0"><code>Trigger: Schedule (a cada hora)
+    ↓
+HTTP Request: GET /api/glosas-recentes?valor_minimo=5000
+    ↓
+IF: Lista de glosas não está vazia?
+    ↓ SIM
+Loop: Para cada glosa
+    ↓
+Canal interno: Envia mensagem para gestor financeiro
+&quot;🚨 Nova glosa detectada:
+Convênio: {convenio}
+Valor: R$ {valor}
+Motivo: {motivo}
+Guia: {numero_guia}&quot;</code></pre></figure>
+    <h3>3. Painel de Ocupação em Tempo Real</h3>
+    <p>Atualize um dashboard de ocupação a cada 15 minutos, enviando dados para um painel em TV ou Power BI.</p>
+    <figure><figcaption>Fluxo: Atualização de Ocupação</figcaption><pre tabindex="0"><code>Trigger: Schedule (a cada 15 minutos)
+    ↓
+HTTP Request: GET /api/ocupacao-leitos
+    ↓
+Dados:
+{
+  &quot;uti_adulto&quot;: {&quot;total&quot;: 10, &quot;ocupados&quot;: 8},
+  &quot;uti_pediatrica&quot;: {&quot;total&quot;: 5, &quot;ocupados&quot;: 3},
+  &quot;enfermaria&quot;: {&quot;total&quot;: 50, &quot;ocupados&quot;: 42},
+  &quot;emergencia&quot;: {&quot;total&quot;: 20, &quot;ocupados&quot;: 18}
+}
+    ↓
+HTTP Request: POST para API do dashboard/Power BI</code></pre></figure>
+    <h3>4. Sincronização com Sistema Corporativo</h3>
+    <p>Sincronize dados de faturamento do SPDATA com o ERP corporativo da mantenedora/OSS.</p>
+    <figure><figcaption>Fluxo: Sync com ERP</figcaption><pre tabindex="0"><code>Trigger: Schedule (diário às 23h)
+    ↓
+HTTP Request: GET /api/faturamento-dia
+    ↓
+Transform: Adapta formato para o ERP
+    ↓
+HTTP Request: POST para API do ERP corporativo
+    ↓
+Email: Confirmação de sincronização</code></pre></figure>
+    <h2>Passo a Passo: Configurando a Integração</h2>
+    <ol>
+  <li><strong>Instale o Fire2API no servidor do hospital</strong><p>O Fire2API deve rodar na mesma rede que o servidor do SPDATA/Firebird. Não é necessário alterar nada no SPDATA.</p></li>
+  <li><strong>Configure a conexão com o banco Firebird</strong><p>Informe os dados de conexão (host, porta, caminho do banco, usuário e senha de leitura).</p></li>
+  <li><strong>Crie as queries que deseja expor</strong><p>Escreva as consultas SQL para produção SUS, glosas, ocupação, faturamento, etc. O Fire2API transforma cada query em um endpoint REST.</p></li>
+  <li><strong>Instale o n8n (self-hosted recomendado)</strong><p>Para hospitais, recomendamos n8n self-hosted para manter os dados dentro da infraestrutura. Pode rodar no mesmo servidor ou em outro da rede.</p></li>
+  <li><strong>Configure os fluxos no n8n</strong><p>Crie workflows usando o nó HTTP Request para consumir as APIs do Fire2API e conectar aos destinos desejados.</p></li>
+  <li><strong>Teste e ative os fluxos</strong><p>Execute os fluxos manualmente para validar, depois ative os triggers automáticos (schedule, webhook, etc.).</p></li></ol>
+    <h2>Queries SQL Úteis para SPDATA</h2>
+    <p>Aqui estão exemplos de queries que você pode criar no Fire2API para expor dados do SPDATA:</p>
+    <figure><figcaption>Produção AIH do Dia</figcaption><pre tabindex="0"><code>SELECT
+  COUNT(*) as total_aih,
+  SUM(CASE WHEN situacao = &#x27;ABERTA&#x27; THEN 1 ELSE 0 END) as abertas,
+  SUM(CASE WHEN situacao = &#x27;FATURADA&#x27; THEN 1 ELSE 0 END) as faturadas,
+  SUM(valor_total) as valor_estimado
+FROM internacoes
+WHERE data_entrada &gt;= :data_inicio
+  AND data_entrada &lt;= :data_fim</code></pre></figure>
+    <figure><figcaption>Glosas Recentes</figcaption><pre tabindex="0"><code>SELECT
+  g.id,
+  g.numero_guia,
+  c.nome as convenio,
+  g.valor_glosado,
+  g.motivo,
+  g.data_glosa
+FROM glosas g
+JOIN convenios c ON g.convenio_id = c.id
+WHERE g.data_glosa &gt;= :data_inicio
+  AND g.valor_glosado &gt;= :valor_minimo
+ORDER BY g.valor_glosado DESC</code></pre></figure>
+    <figure><figcaption>Ocupação de Leitos</figcaption><pre tabindex="0"><code>SELECT
+  s.nome as setor,
+  COUNT(l.id) as total_leitos,
+  SUM(CASE WHEN l.status = &#x27;OCUPADO&#x27; THEN 1 ELSE 0 END) as ocupados,
+  SUM(CASE WHEN l.status = &#x27;LIVRE&#x27; THEN 1 ELSE 0 END) as livres
+FROM leitos l
+JOIN setores s ON l.setor_id = s.id
+GROUP BY s.nome</code></pre></figure>
+    <aside class="notice warn"><strong>Adapte à Sua Estrutura</strong>As queries acima são exemplos genéricos. A estrutura real das tabelas do SPDATA pode variar conforme a versão e customizações da sua instalação. Consulte seu DBA ou a documentação do SPDATA para os nomes corretos das tabelas e campos.</aside>
+    <h2>Cuidados com Segurança e LGPD</h2>
+    <ul>
+  <li>Rode tudo on-premises: Fire2API e n8n dentro da rede do hospital</li>
+  <li>Use usuário de banco com permissão apenas de leitura (SELECT)</li>
+  <li>Evite expor dados de pacientes diretamente - use agregações</li>
+  <li>Registre logs de acesso para auditoria</li>
+  <li>Exija Access Keys nas rotas dinâmicas</li>
+  <li>Restrinja a rede no firewall, VPN ou reverse proxy</li></ul>
+    <aside class="notice"><strong>Processamento sob controle da instituição</strong>Se Fire2API, n8n e todos os destinos estiverem na rede interna, o fluxo pode permanecer no ambiente da instituição. Essa arquitetura apoia controles de privacidade, mas não garante conformidade sem processos jurídicos e operacionais correspondentes.</aside>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Alertas ilustrativos de faturamento</strong>Uma instituição pode enviar alertas automáticos de glosas para um canal interno. O coordenador de faturamento recebe uma notificação quando uma glosa significativa é registrada e pode iniciar a análise.</aside>
+    <aside class="notice"><strong>Hospital Filantrópico com Relatórios Automatizados</strong>Um hospital filantrópico automatizou o envio de relatórios semanais de produção SUS para a diretoria. Toda segunda-feira, os gestores recebem por email um resumo com AIHs, BPAs, valor estimado e comparativo com semanas anteriores.</aside>
+    <h2>Próximos Passos</h2>
+    <p>Automatizar rotinas do SPDATA com n8n pode reduzir tarefas repetitivas. Com o Fire2API, você publica as operações necessárias por um fluxo comum de configuração e teste.</p>
+    <ul>
+  <li>Comece com 1-2 automações simples (ex: relatório diário)</li>
+  <li>Expanda gradualmente para alertas e sincronizações</li>
+  <li>Integre com painéis de gestão à vista</li>
+  <li>Mantenha tudo documentado para a equipe de TI</li></ul>
+    <aside class="notice"><strong>Pronto para automatizar sua gestão hospitalar?</strong><a href="../../spdata/#cta">Agende um diagnóstico SPDATA gratuito ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/api-spdata/" class="guide"><div><h3>API SPDATA: Como Criar uma API para seu SPDATA</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/firebird-n8n/" class="guide"><div><h3>Como Integrar o Firebird no n8n</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/dashboard-spdata-power-bi/" class="guide"><div><h3>Dashboard Hospitalar com SPDATA e Power BI</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

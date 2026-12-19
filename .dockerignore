@@ -1,4 +1,6 @@
 .git
+.github
+lp/
 .env
 .env.*
 stack.env

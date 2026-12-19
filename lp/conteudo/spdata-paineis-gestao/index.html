@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painéis Gestão à Vista SPDATA | APIs + BI para Hospitais - Fire2API</title>
+  <meta name="description" content="Crie painéis de gestão à vista para seu hospital com dados do SPDATA. Guia completo com APIs, Power BI e TVs corporativas.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/spdata-paineis-gestao/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Painéis Gestão à Vista SPDATA | APIs + BI para Hospitais - Fire2API">
+  <meta property="og:description" content="Crie painéis de gestão à vista para seu hospital com dados do SPDATA. Guia completo com APIs, Power BI e TVs corporativas.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/spdata-paineis-gestao/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "SPDATA: Como Criar Painéis de Gestão à Vista Usando APIs e BI",
+  "description": "Crie painéis de gestão à vista para seu hospital com dados do SPDATA. Guia completo com APIs, Power BI e TVs corporativas.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/spdata-paineis-gestao/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>SPDATA: Como Criar Painéis de Gestão à Vista Usando APIs e BI</h1><p>11 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p><strong>Gestão à vista</strong> é uma das práticas mais eficazes para melhorar a operação hospitalar. Painéis com indicadores atualizados em tempo real permitem decisões rápidas, identificação de gargalos e alinhamento de equipes.</p>
+    <p>Mas como implementar gestão à vista quando seus dados estão no <strong>SPDATA</strong>? Neste guia, vamos mostrar como criar painéis usando APIs REST e ferramentas de BI, exibindo informações em TVs pela instituição.</p>
+    <h2>O Que é Gestão à Vista em Hospitais?</h2>
+    <p>Gestão à vista significa tornar indicadores-chave visíveis para todos os envolvidos, em tempo real. Em hospitais, isso inclui:</p>
+    <ul>
+  <li>TV na recepção: tempo de espera, leitos disponíveis</li>
+  <li>Painel na enfermaria: ocupação, altas previstas</li>
+  <li>TV na UTI: ocupação, tempo médio de permanência</li>
+  <li>Sala de gestão: indicadores financeiros, produção SUS</li>
+  <li>Centro cirúrgico: cirurgias em andamento, próximas</li></ul>
+    <h2>Arquitetura da Solução</h2>
+    <figure><figcaption>Fluxo de Dados</figcaption><pre tabindex="0"><code>SPDATA (banco Firebird)
+    ↓
+Fire2API (APIs REST locais)
+    ↓
+Power BI / Metabase / Grafana
+    ↓
+TVs e Monitores pela instituição</code></pre></figure>
+    <aside class="notice"><strong>Atualização Automática</strong>Configure o BI para atualizar os dados a cada 5-15 minutos. As TVs exibem o dashboard em modo quiosque (tela cheia), atualizando automaticamente.</aside>
+    <h2>Tipos de Painéis por Setor</h2>
+    <h3>1. Painel de Recepção/Pronto-Socorro</h3>
+    <p>Indicadores típicos:</p>
+    <ul>
+  <li>Pacientes aguardando atendimento</li>
+  <li>Tempo médio de espera</li>
+  <li>Classificação de risco (cores)</li>
+  <li>Leitos disponíveis para internação</li></ul>
+    <figure><figcaption>Query: Fila de Atendimento</figcaption><pre tabindex="0"><code>SELECT
+  classificacao_risco,
+  COUNT(*) as aguardando,
+  AVG(DATEDIFF(MINUTE, data_chegada, CURRENT_TIMESTAMP)) as tempo_espera_medio
+FROM atendimentos_emergencia
+WHERE status = &#x27;AGUARDANDO&#x27;
+GROUP BY classificacao_risco
+ORDER BY
+  CASE classificacao_risco
+    WHEN &#x27;VERMELHO&#x27; THEN 1
+    WHEN &#x27;LARANJA&#x27; THEN 2
+    WHEN &#x27;AMARELO&#x27; THEN 3
+    ELSE 4
+  END</code></pre></figure>
+    <h3>2. Painel de Enfermaria/UTI</h3>
+    <p>Indicadores típicos:</p>
+    <ul>
+  <li>Taxa de ocupação</li>
+  <li>Leitos livres / em higienização</li>
+  <li>Altas previstas para hoje</li>
+  <li>Pacientes há mais de X dias</li></ul>
+    <figure><figcaption>Query: Ocupação por Setor</figcaption><pre tabindex="0"><code>SELECT
+  s.descricao as setor,
+  COUNT(l.codigo) as total_leitos,
+  SUM(CASE WHEN l.status = &#x27;OCUPADO&#x27; THEN 1 ELSE 0 END) as ocupados,
+  SUM(CASE WHEN l.status = &#x27;LIVRE&#x27; THEN 1 ELSE 0 END) as livres,
+  SUM(CASE WHEN l.status = &#x27;HIGIENIZACAO&#x27; THEN 1 ELSE 0 END) as higienizacao
+FROM leitos l
+JOIN setores s ON l.setor_id = s.id
+WHERE s.tipo IN (&#x27;UTI&#x27;, &#x27;ENFERMARIA&#x27;)
+GROUP BY s.descricao</code></pre></figure>
+    <h3>3. Painel de Gestão/Diretoria</h3>
+    <p>Indicadores típicos:</p>
+    <ul>
+  <li>Faturamento do mês (SUS + convênios)</li>
+  <li>Produção SUS (AIH/BPA) vs meta</li>
+  <li>Taxa de glosa</li>
+  <li>Indicadores de qualidade</li></ul>
+    <figure><figcaption>Query: Resumo Financeiro</figcaption><pre tabindex="0"><code>SELECT
+  SUM(CASE WHEN tipo = &#x27;SUS&#x27; THEN valor ELSE 0 END) as faturamento_sus,
+  SUM(CASE WHEN tipo = &#x27;CONVENIO&#x27; THEN valor ELSE 0 END) as faturamento_convenios,
+  SUM(valor_glosado) as total_glosas,
+  SUM(valor_glosado) * 100.0 / NULLIF(SUM(valor), 0) as percentual_glosa
+FROM faturamento
+WHERE competencia = :competencia</code></pre></figure>
+    <h3>4. Painel de Centro Cirúrgico</h3>
+    <p>Indicadores típicos:</p>
+    <ul>
+  <li>Cirurgias em andamento</li>
+  <li>Próximas cirurgias</li>
+  <li>Salas disponíveis</li>
+  <li>Tempo médio por tipo de cirurgia</li></ul>
+    <h2>Passo a Passo: Implementando Gestão à Vista</h2>
+    <ol>
+  <li><strong>Defina os indicadores por setor</strong><p>Converse com gestores de cada área para identificar os KPIs mais relevantes.</p></li>
+  <li><strong>Crie as queries no SPDATA</strong><p>Escreva consultas SQL que retornem os dados necessários. Teste no banco.</p></li>
+  <li><strong>Configure as APIs no Fire2API</strong><p>Transforme cada query em um endpoint REST. Configure atualização automática.</p></li>
+  <li><strong>Monte os dashboards no BI</strong><p>Crie os visuais no Power BI, Metabase ou Grafana. Use cores e ícones intuitivos.</p></li>
+  <li><strong>Configure as TVs</strong><p>Instale mini-PCs ou sticks (Intel Compute Stick, Chromecast) conectados às TVs.</p></li>
+  <li><strong>Ative modo quiosque</strong><p>Configure o navegador para abrir o dashboard em tela cheia ao ligar.</p></li>
+  <li><strong>Teste e ajuste</strong><p>Monitore por alguns dias. Ajuste visuais conforme feedback das equipes.</p></li></ol>
+    <h2>Dicas de Design para Painéis em TV</h2>
+    <ul>
+  <li>Use fontes grandes: a TV será vista de longe</li>
+  <li>Limite a 4-6 indicadores por tela</li>
+  <li>Use cores com significado: verde (bom), amarelo (atenção), vermelho (crítico)</li>
+  <li>Evite texto demais: números e gráficos são mais eficazes</li>
+  <li>Considere rotação de painéis: 3-4 telas alternando a cada 30 segundos</li>
+  <li>Teste a legibilidade: peça para alguém ver de longe</li></ul>
+    <aside class="notice"><strong>Power BI em TV</strong>O Power BI permite criar "playlists" de relatórios que alternam automaticamente. Ideal para TVs com múltiplos painéis.</aside>
+    <h2>Hardware para TVs Corporativas</h2>
+    <p>Opções de hardware para conectar às TVs:</p>
+    <ul>
+  <li>Intel NUC ou mini-PC: mais robusto, permite Windows/Linux completo</li>
+  <li>Raspberry Pi: baixo custo, Linux, ideal para dashboards simples</li>
+  <li>Intel Compute Stick: discreto, conecta direto na HDMI</li>
+  <li>Smart TV com navegador: mais simples, mas menos controle</li>
+  <li>Fire TV Stick + Silk Browser: opção econômica</li></ul>
+    <h2>Segurança e LGPD</h2>
+    <p>Painéis de gestão à vista devem evitar exibir dados identificáveis de pacientes:</p>
+    <ul>
+  <li>Mostre totais e médias, não dados individuais</li>
+  <li>Evite nomes, CPFs, prontuários em TVs públicas</li>
+  <li>TVs em áreas restritas podem ter mais detalhes</li>
+  <li>Configure acesso às APIs com autenticação</li>
+  <li>Use rede isolada para as TVs corporativas</li></ul>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Hospital com Gestão à Vista na Emergência</strong>Um hospital de médio porte instalou TV na triagem exibindo tempo de espera por classificação de risco. Os pacientes veem claramente a fila. A equipe monitora gargalos em tempo real. O tempo médio de espera caiu 15% nos primeiros 3 meses.</aside>
+    <aside class="notice"><strong>UTI com Painel de Ocupação</strong>Uma UTI instalou painel mostrando ocupação e previsão de altas. A enfermagem consegue planejar melhor as admissões. A diretoria acompanha a taxa de ocupação em tempo real para decisões estratégicas.</aside>
+    <aside class="notice"><strong>Sala de Gestão com Dashboard Financeiro</strong>Uma diretoria pode usar uma TV dedicada com indicadores financeiros: faturamento SUS vs meta, taxa de glosa, convênios em atraso. As reuniões semanais usam os mesmos dados visíveis o tempo todo.</aside>
+    <h2>Próximos Passos</h2>
+    <p>Gestão à vista com dados do SPDATA é mais simples do que parece. Com APIs + BI + TVs, você pode ter indicadores atualizados em toda a instituição.</p>
+    <ul>
+  <li>Comece com 1 painel piloto (ex: ocupação na enfermaria)</li>
+  <li>Valide com a equipe antes de escalar</li>
+  <li>Expanda para outros setores gradualmente</li>
+  <li>Mantenha os painéis simples e focados</li></ul>
+    <aside class="notice"><strong>Quer implementar gestão à vista com seu SPDATA?</strong><a href="../../spdata/#cta">Agende um diagnóstico gratuito ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/dashboard-spdata-power-bi/" class="guide"><div><h3>Dashboard Hospitalar com SPDATA e Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/api-spdata/" class="guide"><div><h3>API SPDATA: Como Criar uma API para seu SPDATA</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/spdata-n8n/" class="guide"><div><h3>SPDATA para n8n: Como Automatizar</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

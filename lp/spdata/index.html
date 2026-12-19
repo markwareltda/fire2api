@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API para S.P.DATA com Firebird | Fire2API Open Source</title>
+  <meta name="description" content="Entenda como integrar S.P.DATA, Firebird, Power BI e n8n com operações aprovadas, Access Keys separadas e infraestrutura sob seu controle.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/spdata/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="API para S.P.DATA com Firebird | Fire2API Open Source">
+  <meta property="og:description" content="Entenda como integrar S.P.DATA, Firebird, Power BI e n8n com operações aprovadas, Access Keys separadas e infraestrutura sob seu controle.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/spdata/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../assets/fire2api-logo.svg">
+  <link rel="preload" href="../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/content.css">
+</head>
+<body class="case">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../" class="brand"><img src="../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../#produto">Produto</a><a href="../#como-funciona">Como funciona</a><a href="../#recursos">Recursos</a><a href="../#seguranca">Segurança</a><a href="../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../conteudo/">Conteúdo</a><a href="../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../#produto">Produto</a><a href="../#como-funciona">Como funciona</a><a href="../#recursos">Recursos</a><a href="../#seguranca">Segurança</a><a href="../#faq">FAQ</a><a href="../conteudo/">Conteúdo</a><a href="../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<section class="banner">
+  <div class="wrap"><nav class="fine bold"><a href="../">Início</a><span>/</span><span>Caso de uso S.P.DATA</span></nav><div class="tiles col2"><div><p class="fine"><span></span>Caso de uso ilustrativo e independente</p><h1>Crie uma API para dados autorizados do S.P.DATA sem abrir o Firebird para cada sistema</h1><p>Use a Fire2API como uma camada controlada para conectar S.P.DATA, Power BI, n8n e aplicações internas por operações previamente revisadas.</p><div class="actions"><a class="button" href="https://github.com/markwareltda/fire2api">Examinar no GitHub</a><a class="button outline" href="#arquitetura">Entender a arquitetura</a></div><p class="fine">A Fire2API não possui vínculo oficial com o S.P.DATA. A viabilidade depende do ambiente, das permissões e da homologação da organização responsável.</p></div>
+    <div class="box"><div><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#hospital"></use></svg></span><div><p class="bold">Fluxo de integração</p><p class="fine">Representação ilustrativa</p></div></div><span>Controle local</span></div><div><div>
+    <div class="box"><span class="fine">01</span><div><p class="bold">Firebird usado pelo sistema</p><p class="fine">Conta dedicada e permissões mínimas</p></div></div><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-down"></use></svg></div><div>
+    <div class="box"><span class="fine">02</span><div><p class="bold">Fire2API</p><p class="fine">Operações revisadas e parâmetros definidos</p></div></div><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-down"></use></svg></div><div>
+    <div class="box"><span class="fine">03</span><div><p class="bold">Access Keys</p><p class="fine">Credenciais separadas por consumidor</p></div></div><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-down"></use></svg></div><div>
+    <div class="box"><span class="fine">04</span><div><p class="bold">BI, n8n e aplicações</p><p class="fine">Consumo HTTP conforme a finalidade</p></div></div></div></div></div></div></div>
+</section>
+<section class="benefits">
+  <div class="wrap tiles col3"><div class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><div><p class="bold">Código aberto</p><p class="fine">Revise a implementação antes de adotar.</p></div></div><div class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><div><p class="bold">Sem cadastro comercial</p><p class="fine">A avaliação começa pelo repositório.</p></div></div><div class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><div><p class="bold">Infraestrutura própria</p><p class="fine">A organização controla onde a instância opera.</p></div></div></div>
+</section>
+<section class="context">
+  <div class="wrap tiles col2"><div><p class="fine">Conceito</p>
+    <h2>O que significa criar uma API para S.P.DATA com Firebird?</h2><div><p>Significa colocar uma camada HTTP entre o banco usado pelo sistema e as ferramentas que precisam de informações. Em vez de entregar uma conexão Firebird para cada consumidor, a equipe publica operações específicas e autenticadas.</p><p>A Fire2API não descobre automaticamente as regras do S.P.DATA. A organização continua responsável por identificar o esquema disponível, revisar a consulta, limitar os campos e autorizar cada uso.</p></div></div><aside class="box"><p>Em termos práticos</p><ul>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg>O banco permanece na infraestrutura definida pela organização</li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg>O consumidor chama um endpoint, não uma tabela do Firebird</li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg>A operação expõe apenas os dados previstos em sua resposta</li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg>Cada integração pode usar uma Access Key separada</li></ul></aside></div>
+</section>
+<section class="tint">
+  <div class="wrap"><div class="intro"><p>O ponto de partida</p><h2 class="bold">Por que integrações com o Firebird do S.P.DATA exigem uma fronteira clara</h2><p>O objetivo não é transformar o banco inteiro em uma API. É publicar somente as operações necessárias para cada processo autorizado.</p></div><div class="tiles col4 space">
+      <article class="box"><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#database"></use></svg></span><h3 class="bold">Conexões diretas se multiplicam</h3><p>Cada painel, automação ou aplicação recebe uma configuração própria de banco, ampliando a superfície de acesso.</p></article>
+      <article class="box"><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#workflow"></use></svg></span><h3 class="bold">Exports viram processos permanentes</h3><p>Planilhas e arquivos intermediários exigem repetição, conferência e correções quando a estrutura muda.</p></article>
+      <article class="box"><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#code-xml"></use></svg></span><h3 class="bold">Scripts isolados ficam difíceis de governar</h3><p>Consultas, credenciais e regras passam a existir em vários pontos sem um contrato comum de integração.</p></article>
+      <article class="box"><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#shield-check"></use></svg></span><h3 class="bold">O acesso pode ultrapassar a finalidade</h3><p>Uma conexão ampla com o Firebird pode permitir que o consumidor veja mais tabelas e campos do que precisa.</p></article></div></div>
+</section>
+<section id="arquitetura" class="architecture">
+  <div class="wrap tiles col2"><div><div class="intro"><p>Arquitetura sugerida</p><h2 class="bold">Uma camada controlada entre o sistema hospitalar e os consumidores</h2><p>A Fire2API recebe uma operação cadastrada, valida os parâmetros e executa a solicitação com a conta Firebird definida pelo operador. O consumidor recebe uma resposta HTTP sem acessar diretamente o banco.</p></div>
+    <div class="box"><strong>Importante:</strong> a segurança final também depende da segmentação de rede, do proxy HTTPS, das permissões no Firebird, da configuração de cada rota e dos destinos que recebem os dados.</div></div>
+    <div class="box dark"><div><div><p class="fine">Exemplo ilustrativo</p><p class="bold">GET /api/indicadores/ocupacao</p></div><span class="fine bold">Rota ativa</span></div><div class="tiles col2">
+    <div class="box"><div class="row fine bold"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#route"></use></svg>Entrada definida</div><div class="mono fine"><p>data_inicio: date</p><p>data_fim: date</p><p>unidade: string</p></div></div>
+    <div class="box"><div class="row fine bold"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#key-round"></use></svg>Consumidor</div><p class="fine">Access Key própria, revogável e diferente da credencial administrativa.</p></div></div>
+    <div class="box mono fine"><p>// resposta definida pela operação</p><p>{</p><p class="indent"><span>"status"</span>: <span>"concluido"</span>,</p><p class="indent"><span>"dados"</span>: <span>[...]</span></p><p>}</p></div><p class="fine">Nomes de rota, parâmetros e resposta são apenas exemplos. Cada instalação deve usar operações compatíveis com seu esquema e sua finalidade.</p></div></div>
+</section>
+<section class="dark">
+  <div class="wrap"><div class="intro"><p>Como estruturar</p><h2 class="bold">Da necessidade hospitalar ao endpoint autorizado</h2><p>O trabalho mais importante acontece antes da publicação: entender a finalidade, reduzir o escopo e revisar a operação.</p></div><div class="tiles col4 space">
+      <article class="box"><span>01</span><h3 class="bold">Mapeie a finalidade</h3><p>Defina quem consumirá os dados, para qual processo e quais campos são realmente necessários.</p></article>
+      <article class="box"><span>02</span><h3 class="bold">Prepare uma operação aprovada</h3><p>Cadastre a consulta ou comando compatível com a política do método e use uma conta Firebird com menor privilégio.</p></article>
+      <article class="box"><span>03</span><h3 class="bold">Publique o endpoint</h3><p>Configure caminho, parâmetros e validações antes de ativar a rota para os consumidores autorizados.</p></article>
+      <article class="box"><span>04</span><h3 class="bold">Separe e acompanhe os acessos</h3><p>Entregue uma Access Key para cada integração e use o histórico de execução para investigar falhas.</p></article></div></div>
+</section>
+<section id="cenarios" class="tint">
+  <div class="wrap"><div class="intro"><p>Cenários de integração</p><h2 class="bold">Onde uma API para S.P.DATA pode apoiar a operação</h2><p>Os exemplos abaixo não representam clientes nem garantem compatibilidade imediata. Eles mostram possibilidades que dependem do esquema e da autorização de cada ambiente.</p></div><div class="tiles col3 space">
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#chart-column"></use></svg></span><span>Power BI e analytics</span></div><h3 class="bold">Indicadores gerenciais</h3><p>Disponibilize recortes autorizados para painéis sem entregar uma conexão ampla com o Firebird.</p></article>
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#clipboard-check"></use></svg></span><span>Faturamento</span></div><h3 class="bold">Conferências e acompanhamento</h3><p>Alimente rotinas de conferência com operações específicas para o processo definido pela instituição.</p></article>
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#workflow"></use></svg></span><span>n8n e automações</span></div><h3 class="bold">Fluxos operacionais</h3><p>Use endpoints autenticados como entrada para alertas, sincronizações e tarefas internas.</p></article>
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#hospital"></use></svg></span><span>Gestão hospitalar</span></div><h3 class="bold">Visões consolidadas</h3><p>Organize os dados necessários para análises de operação, conforme o esquema e as regras de cada instalação.</p></article>
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#stethoscope"></use></svg></span><span>Aplicações complementares</span></div><h3 class="bold">Consultas delimitadas</h3><p>Entregue a sistemas internos somente as operações que foram revisadas e publicadas pela equipe responsável.</p></article>
+      <article class="box"><div><span><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#network"></use></svg></span><span>Integrações internas</span></div><h3 class="bold">Troca de dados entre sistemas</h3><p>Crie uma fronteira HTTP consistente entre o S.P.DATA e outros serviços usados pela organização.</p></article></div></div>
+</section>
+<section class="matrix">
+  <div class="wrap"><div class="intro"><p>Antes e depois</p><h2 class="bold">Troque acessos dispersos por um contrato de integração</h2><p>A camada de API não elimina a governança. Ela cria um ponto mais claro para aplicar e revisar decisões técnicas.</p></div><div class="overflow" tabindex="0"><table>
+<tr><th>Aspecto</th><th>Acesso direto e integrações isoladas</th><th>Com uma operação na Fire2API</th></tr>
+<tr><td>Acesso aos dados</td><td>Conexão direta configurada em cada destino</td><td>Endpoint específico para uma operação aprovada</td></tr>
+<tr><td>Credenciais</td><td>Usuário e senha do banco distribuídos</td><td>Access Keys separadas para os consumidores</td></tr>
+<tr><td>Contrato</td><td>Cada integração interpreta o banco por conta própria</td><td>Parâmetros e respostas definidos pela rota</td></tr>
+<tr><td>Diagnóstico</td><td>Falhas espalhadas em scripts e ferramentas</td><td>Status e identificadores reunidos no histórico</td></tr>
+<tr><td>Evolução</td><td>Mudanças exigem ajustes em vários pontos</td><td>A operação publicada concentra a fronteira de integração</td></tr></table></div></div>
+</section>
+<section class="tint">
+  <div class="wrap tiles col2"><div><div class="intro"><p>Segurança e LGPD</p><h2 class="bold">A ferramenta ajuda no controle, mas não substitui o processo da organização</h2><p>Dados hospitalares podem ser sensíveis. A definição de finalidade, base legal, minimização, retenção e responsabilidade continua sendo da organização que trata os dados.</p></div>
+    <div class="box">A arquitetura deve ser revisada por responsáveis técnicos, segurança da informação, privacidade e pelas áreas de negócio envolvidas.</div></div><div class="tiles col2">
+      <article class="box"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#key-round"></use></svg><h3 class="bold">Credenciais separadas</h3><p>Consumidores da API não recebem a senha do Firebird nem a credencial administrativa da Fire2API.</p></article>
+      <article class="box"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#lock-keyhole"></use></svg><h3 class="bold">Menor privilégio no banco</h3><p>A conta Firebird deve acessar apenas os objetos necessários para as operações que serão publicadas.</p></article>
+      <article class="box"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#route"></use></svg><h3 class="bold">Operações delimitadas</h3><p>Cada rota possui método, caminho, parâmetros e finalidade que podem ser revisados antes da ativação.</p></article>
+      <article class="box"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#server-cog"></use></svg><h3 class="bold">Infraestrutura sob controle</h3><p>A organização decide rede, hospedagem, proxy HTTPS, backups, monitoramento e política de atualização.</p></article></div></div>
+</section>
+<section class="checklist">
+  <div class="wrap tiles col2"><div><div class="intro"><p>Avaliação responsável</p><h2 class="bold">Checklist antes de usar dados do ambiente hospitalar</h2><p>Comece pequeno, registre decisões e valide o fluxo completo antes de qualquer uso operacional.</p></div><a class="button" href="https://github.com/markwareltda/fire2api">Revisar o projeto</a></div>
+    <div class="box"><div class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#file-check-corner"></use></svg><h3 class="bold">Itens para homologação</h3></div><ul>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Começar com dados sintéticos ou anonimizados em um ambiente separado</span></li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Documentar finalidade, responsável, consumidores e campos de cada rota</span></li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Criar uma conta Firebird dedicada com permissões mínimas</span></li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Revisar consultas, parâmetros, limites e comportamento de erro</span></li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Manter a instância em rede privada e usar uma borda HTTPS quando houver acesso externo</span></li>
+      <li class="row"><svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#circle-check"></use></svg><span>Definir rotação de Access Keys, backup e processo de atualização</span></li></ul></div></div>
+</section>
+<section class="tint">
+  <div class="wrap"><div class="intro"><p>Aprofunde a avaliação</p><h2 class="bold">Guias sobre S.P.DATA, Firebird, BI e automação</h2><p>Continue pelos conteúdos técnicos relacionados e compare os caminhos possíveis para cada integração.</p></div><div class="tiles col2 space"><a class="box" href="../conteudo/api-spdata/"><h3 class="bold">Como criar uma API para S.P.DATA</h3><p>Entenda a arquitetura e os passos para publicar operações autorizadas.</p><span class="bold">Ler guia <svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-right"></use></svg></span></a><a class="box" href="../conteudo/dashboard-spdata-power-bi/"><h3 class="bold">S.P.DATA e Power BI</h3><p>Veja como organizar painéis a partir de uma camada de integração.</p><span class="bold">Ler guia <svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-right"></use></svg></span></a><a class="box" href="../conteudo/spdata-bi-lgpd/"><h3 class="bold">S.P.DATA, BI e LGPD</h3><p>Revise cuidados de finalidade, minimização e controle de acesso.</p><span class="bold">Ler guia <svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-right"></use></svg></span></a><a class="box" href="../conteudo/spdata-n8n/"><h3 class="bold">Automação do S.P.DATA com n8n</h3><p>Explore cenários ilustrativos para rotinas hospitalares.</p><span class="bold">Ler guia <svg aria-hidden="true" class="icon"><use href="../assets/icons.svg#arrow-right"></use></svg></span></a></div></div>
+</section>
+<section class="questions">
+  <div class="wrap"><div class="intro"><p>Perguntas frequentes</p><h2 class="bold">O que avaliar antes de integrar S.P.DATA e Firebird</h2><p>Respostas diretas sobre compatibilidade, segurança, LGPD, Power BI, n8n e adoção.</p></div><div class="faq">
+    <details><summary>A Fire2API possui integração oficial com o S.P.DATA?</summary><p>Não. A Fire2API é um projeto open source independente. Esta página descreve um caso de uso possível quando uma instalação do S.P.DATA utiliza Firebird e a organização possui autorização técnica e jurídica para integrar os dados.</p></details>
+    <details><summary>A Fire2API precisa alterar o sistema S.P.DATA?</summary><p>A proposta é atuar como uma camada separada conectada ao Firebird. A viabilidade depende da arquitetura, do esquema, das permissões e das regras de suporte aplicáveis a cada instalação. A homologação deve ser feita pela equipe responsável pelo ambiente.</p></details>
+    <details><summary>É possível usar os endpoints no Power BI ou no n8n?</summary><p>Sim, desde que a ferramenta consiga consumir HTTP e enviar a Access Key. Cada operação precisa ser preparada para a finalidade do painel ou automação, evitando endpoints genéricos com acesso excessivo.</p></details>
+    <details><summary>Os dados hospitalares são enviados para a Markware?</summary><p>Não pela arquitetura da Fire2API. A aplicação é executada na infraestrutura definida pelo operador. A equipe ainda precisa avaliar todos os demais destinos do fluxo, como ferramentas de BI, automação e serviços externos.</p></details>
+    <details><summary>Usar a Fire2API garante conformidade com a LGPD?</summary><p>Não. A ferramenta pode apoiar controles técnicos, mas conformidade depende de finalidade, base legal, minimização, retenção, transparência, contratos, processos internos e outras decisões da organização.</p></details>
+    <details><summary>É seguro expor a Fire2API diretamente na internet?</summary><p>Não é recomendado publicar a porta da aplicação diretamente. Para acesso externo, mantenha a instância em rede privada e utilize uma borda HTTPS configurada e monitorada pela equipe de infraestrutura.</p></details>
+    <details><summary>Como começar uma avaliação sem usar dados reais?</summary><p>Use uma base de laboratório com dados sintéticos, publique uma operação de leitura limitada e valide autenticação, respostas, falhas e revogação de acesso antes de planejar qualquer homologação.</p></details></div></div>
+</section>
+<section id="cta" class="invite"><div class="wrap">
+  <h2>Avalie a integração com uma base de laboratório antes de usar dados reais</h2>
+  <p>Revise o código, siga o guia inicial e publique primeiro uma operação de leitura com escopo reduzido.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../" class="brand"><img src="../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../#produto">Início</a><a href="../#como-funciona">Como funciona</a><a href="../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../docs/">Documentação</a><a href="../conteudo/">Conteúdo</a><a href="../spdata/">Caso de uso S.P.DATA</a><a href="../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

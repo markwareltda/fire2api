@@ -1,0 +1,30 @@
+# Fire2API
+
+> Central de ajuda para usuários da Fire2API.
+
+- [Central de ajuda Fire2API](https://markwareltda.github.io/fire2api/docs/): Aprenda a publicar operações do Firebird como APIs, controlar o acesso e acompanhar execuções pelo painel.
+- [Entender a Fire2API](https://markwareltda.github.io/fire2api/docs/primeiros-passos/introducao/): Veja o que a plataforma faz, quem usa o painel e qual caminho seguir primeiro.
+- [Conhecer os conceitos básicos](https://markwareltda.github.io/fire2api/docs/primeiros-passos/conceitos-basicos/): Entenda os termos que aparecem nas principais telas do painel Fire2API.
+- [Entrar no painel](https://markwareltda.github.io/fire2api/docs/primeiros-passos/entrar-no-painel/): Acesse sua instância Fire2API com a chave administrativa e reconheça as áreas principais.
+- [Criar seu primeiro endpoint](https://markwareltda.github.io/fire2api/docs/primeiros-passos/primeiro-endpoint/): Conclua o fluxo inicial com uma Access Key, uma rota testada e a documentação da instância.
+- [Criar uma rota](https://markwareltda.github.io/fire2api/docs/rotas/criar-rota/): Cadastre uma operação Firebird com caminho, método e informações claras para o consumidor.
+- [Configurar parâmetros](https://markwareltda.github.io/fire2api/docs/rotas/configurar-parametros/): Defina de onde vem cada entrada, qual tipo ela aceita e quando é obrigatória.
+- [Testar e publicar uma rota](https://markwareltda.github.io/fire2api/docs/rotas/testar-e-publicar/): Preencha entradas reais de teste, confira o resultado e deixe a rota disponível com segurança.
+- [Localizar, editar ou excluir uma rota](https://markwareltda.github.io/fire2api/docs/rotas/localizar-editar-excluir/): Use busca, filtros e ações da lista para manter suas rotas organizadas.
+- [Criar uma Access Key](https://markwareltda.github.io/fire2api/docs/acesso/criar-access-key/): Gere uma credencial para um consumidor e guarde o valor exibido uma única vez.
+- [Gerenciar Access Keys](https://markwareltda.github.io/fire2api/docs/acesso/gerenciar-access-keys/): Edite a identificação, interrompa o acesso ou exclua uma credencial de consumidor.
+- [Publicar uma integração](https://markwareltda.github.io/fire2api/docs/fluxos/publicar-uma-integracao/): Organize o fluxo completo, da operação aprovada até uma rota ativa e documentada.
+- [Liberar acesso ao consumidor](https://markwareltda.github.io/fire2api/docs/fluxos/liberar-acesso-ao-consumidor/): Entregue uma rota e uma Access Key sem compartilhar o acesso administrativo.
+- [Revisar uma integração com falha](https://markwareltda.github.io/fire2api/docs/fluxos/revisar-uma-integracao-com-falha/): Use rota, chave e execução para localizar a origem visível de um problema.
+- [Entender o Dashboard](https://markwareltda.github.io/fire2api/docs/acompanhamento/entender-o-dashboard/): Use os indicadores iniciais para conferir rapidamente a configuração e a atividade da instância.
+- [Acompanhar e cancelar execuções](https://markwareltda.github.io/fire2api/docs/acompanhamento/acompanhar-e-cancelar-execucoes/): Entenda o histórico visível, reconheça cada status e solicite cancelamento quando disponível.
+- [Verificar a instância e abrir o Swagger](https://markwareltda.github.io/fire2api/docs/acompanhamento/verificar-sistema-e-swagger/): Consulte a versão, o estado visível do Firebird e a documentação interativa da sua instância.
+- [Resolver problemas comuns](https://markwareltda.github.io/fire2api/docs/problemas-comuns/): Escolha o sintoma que mais se parece com o que você está vendo no painel.
+- [Não consigo entrar no painel](https://markwareltda.github.io/fire2api/docs/problemas-comuns/nao-consigo-entrar/): Veja como agir quando a chave é recusada, a sessão expira ou há muitas tentativas.
+- [A rota não aparece](https://markwareltda.github.io/fire2api/docs/problemas-comuns/rota-nao-aparece/): Corrija uma rota ausente na lista, no Swagger ou para o consumidor.
+- [O teste da rota falhou](https://markwareltda.github.io/fire2api/docs/problemas-comuns/teste-da-rota-falhou/): Revise parâmetros e opções quando o teste administrativo não apresenta o resultado esperado.
+- [A Access Key foi rejeitada](https://markwareltda.github.io/fire2api/docs/problemas-comuns/access-key-rejeitada/): Confira a credencial correta, seu status e a cópia do valor exibido na criação.
+- [A execução não termina](https://markwareltda.github.io/fire2api/docs/problemas-comuns/execucao-nao-termina/): Veja como acompanhar uma operação em andamento, atualizar o status e solicitar cancelamento.
+- [Perguntas frequentes](https://markwareltda.github.io/fire2api/docs/perguntas-frequentes/): Respostas rápidas sobre painel, rotas, Access Keys, testes, execuções e Swagger.
+- [Glossário](https://markwareltda.github.io/fire2api/docs/glossario/): Entenda os principais termos usados no painel e nesta central de ajuda.
+- [Pedir suporte](https://markwareltda.github.io/fire2api/docs/suporte/): Saiba onde pedir ajuda e quais informações enviar sem expor credenciais ou dados sensíveis.

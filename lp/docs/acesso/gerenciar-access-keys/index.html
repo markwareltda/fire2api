@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gerenciar Access Keys | Documentação Fire2API</title>
+  <meta name="description" content="Edite a identificação, interrompa o acesso ou exclua uma credencial de consumidor.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/docs/acesso/gerenciar-access-keys/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Gerenciar Access Keys | Documentação Fire2API">
+  <meta property="og:description" content="Edite a identificação, interrompa o acesso ou exclua uma credencial de consumidor.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/docs/acesso/gerenciar-access-keys/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../../assets/docs.css">
+  <script src="../../../assets/docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="manual">
+  <aside class="sidebar">
+    <details open id="chapters">
+      <summary>Central de ajuda</summary>
+      <search hidden>
+        <label for="search">Buscar na documentação</label>
+        <input type="search" id="search" autocomplete="off" placeholder="Pesquisar…">
+        <p role="status"></p>
+      </search>
+      <nav id="topics" aria-label="Documentação">
+<section><h2>Início</h2>
+<a href="../../../docs/">Visão geral</a>
+</section>
+<section><h2>Primeiros passos</h2>
+<a href="../../../docs/primeiros-passos/introducao/">Entender a Fire2API</a>
+<a href="../../../docs/primeiros-passos/conceitos-basicos/">Conhecer os conceitos básicos</a>
+<a href="../../../docs/primeiros-passos/entrar-no-painel/">Entrar no painel</a>
+<a href="../../../docs/primeiros-passos/primeiro-endpoint/">Criar seu primeiro endpoint</a>
+</section>
+<section><h2>Rotas</h2>
+<a href="../../../docs/rotas/criar-rota/">Criar uma rota</a>
+<a href="../../../docs/rotas/configurar-parametros/">Configurar parâmetros</a>
+<a href="../../../docs/rotas/testar-e-publicar/">Testar e publicar uma rota</a>
+<a href="../../../docs/rotas/localizar-editar-excluir/">Localizar, editar ou excluir uma rota</a>
+</section>
+<section><h2>Access Keys</h2>
+<a href="../../../docs/acesso/criar-access-key/">Criar uma Access Key</a>
+<a href="../../../docs/acesso/gerenciar-access-keys/" aria-current="page">Gerenciar Access Keys</a>
+</section>
+<section><h2>Fluxos principais</h2>
+<a href="../../../docs/fluxos/publicar-uma-integracao/">Publicar uma integração</a>
+<a href="../../../docs/fluxos/liberar-acesso-ao-consumidor/">Liberar acesso ao consumidor</a>
+<a href="../../../docs/fluxos/revisar-uma-integracao-com-falha/">Revisar uma integração com falha</a>
+</section>
+<section><h2>Acompanhamento</h2>
+<a href="../../../docs/acompanhamento/entender-o-dashboard/">Entender o Dashboard</a>
+<a href="../../../docs/acompanhamento/acompanhar-e-cancelar-execucoes/">Acompanhar e cancelar execuções</a>
+<a href="../../../docs/acompanhamento/verificar-sistema-e-swagger/">Verificar a instância e abrir o Swagger</a>
+</section>
+<section><h2>Problemas comuns</h2>
+<a href="../../../docs/problemas-comuns/">Resolver problemas comuns</a>
+<a href="../../../docs/problemas-comuns/nao-consigo-entrar/">Não consigo entrar no painel</a>
+<a href="../../../docs/problemas-comuns/rota-nao-aparece/">A rota não aparece</a>
+<a href="../../../docs/problemas-comuns/teste-da-rota-falhou/">O teste da rota falhou</a>
+<a href="../../../docs/problemas-comuns/access-key-rejeitada/">A Access Key foi rejeitada</a>
+<a href="../../../docs/problemas-comuns/execucao-nao-termina/">A execução não termina</a>
+</section>
+<section><h2>Referência</h2>
+<a href="../../../docs/perguntas-frequentes/">Perguntas frequentes</a>
+<a href="../../../docs/glossario/">Glossário</a>
+<a href="../../../docs/suporte/">Pedir suporte</a>
+</section>
+      </nav>
+    </details>
+  </aside>
+  <article class="prose">
+    <header>
+      <a href="../../../docs/">Documentação</a>
+      <h1>Gerenciar Access Keys</h1>
+      <p>Edite a identificação, interrompa o acesso ou exclua uma credencial de consumidor.</p>
+    </header>
+<p>Use a lista de Access Keys para saber quais consumidores têm acesso e quando cada credencial foi usada pela última vez.</p>
+<h2 id="informacoes-visiveis">Informações visíveis</h2>
+<div class="overflow" tabindex="0"><table>
+<thead>
+<tr>
+<th>Informação</th>
+<th>O que significa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Descrição</td>
+<td>Consumidor ou finalidade informada ao criar a chave</td>
+</tr>
+<tr>
+<td>Prefixo</td>
+<td>Início não secreto usado para reconhecer a chave</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>Indica se a chave pode autenticar chamadas</td>
+</tr>
+<tr>
+<td>Requisições</td>
+<td>Quantidade de usos registrada</td>
+</tr>
+<tr>
+<td>Último uso</td>
+<td>Momento mais recente em que a chave foi aceita</td>
+</tr>
+<tr>
+<td>Criada em</td>
+<td>Data de criação da credencial</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="editar-a-descricao">Editar a descrição</h2>
+<p>Clique em <strong>Editar</strong>, atualize <strong>Descrição</strong> e selecione <strong>Salvar</strong>. Alterar a descrição não muda o valor da chave.</p>
+<h2 id="desativar-ou-ativar">Desativar ou ativar</h2>
+<ul>
+<li>Clique em <strong>Desativar</strong> para interromper o acesso imediatamente sem excluir a chave.</li>
+<li>Clique em <strong>Ativar</strong> para permitir que a mesma chave volte a autenticar.</li>
+</ul>
+<h2 id="excluir">Excluir</h2>
+<p>Clique no ícone de exclusão e confirme em <strong>Excluir chave</strong>.</p>
+<aside class="notice warn"><strong>A exclusão não pode ser desfeita</strong><p>Uma chave excluída deixa de autenticar imediatamente e não pode ser recuperada. Para uma pausa temporária, use <strong>Desativar</strong>.</p></aside>
+<h2 id="como-saber-se-deu-certo">Como saber se deu certo</h2>
+<p>O status e a descrição serão atualizados na lista. Depois de desativar ou excluir, novas chamadas feitas com aquela chave serão rejeitadas.</p>
+<h2 id="guias-relacionados">Guias relacionados</h2>
+<ul>
+<li><a href="../../../docs/fluxos/liberar-acesso-ao-consumidor/">Liberar acesso ao consumidor</a></li>
+<li><a href="../../../docs/problemas-comuns/access-key-rejeitada/">Access Key rejeitada</a></li>
+</ul>
+    <nav class="siblings" aria-label="Navegar entre guias">
+      <a href="../../../docs/acesso/criar-access-key/"><span>← Anterior</span>Criar uma Access Key</a>
+      <a href="../../../docs/fluxos/publicar-uma-integracao/"><span>Próximo →</span>Publicar uma integração</a>
+    </nav>
+  </article>
+  <aside class="outline-nav"><nav aria-label="Nesta página"><h2>Nesta página</h2><a href="#informacoes-visiveis">Informações visíveis</a><a href="#editar-a-descricao">Editar a descrição</a><a href="#desativar-ou-ativar">Desativar ou ativar</a><a href="#excluir">Excluir</a><a href="#como-saber-se-deu-certo">Como saber se deu certo</a><a href="#guias-relacionados">Guias relacionados</a></nav></aside>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../../#produto">Início</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../../docs/">Documentação</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../spdata/">Caso de uso S.P.DATA</a><a href="../../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

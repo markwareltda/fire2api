@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Extrair Dados SPDATA para BI com LGPD | Guia de Segurança - Fire2API</title>
+  <meta name="description" content="Boas práticas técnicas para reduzir exposição ao integrar dados do S.P.DATA com ferramentas de BI.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/spdata-bi-lgpd/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Extrair Dados SPDATA para BI com LGPD | Guia de Segurança - Fire2API">
+  <meta property="og:description" content="Boas práticas técnicas para reduzir exposição ao integrar dados do S.P.DATA com ferramentas de BI.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/spdata-bi-lgpd/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Como Extrair Dados do SPDATA para BI de Forma Segura (LGPD)",
+  "description": "Boas práticas técnicas para reduzir exposição ao integrar dados do S.P.DATA com ferramentas de BI.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/spdata-bi-lgpd/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Como Extrair Dados do SPDATA para BI de Forma Segura (LGPD)</h1><p>12 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Hospitais que usam <strong>SPDATA</strong> enfrentam um dilema: precisam de dados para<strong>Business Intelligence</strong> (Power BI, Metabase, Tableau), mas lidam com informações extremamente sensíveis - dados de pacientes, prontuários, procedimentos médicos.</p>
+    <p>Como extrair esses dados para criar dashboards sem violar a <strong>LGPD</strong> e outras regulamentações de saúde? Este guia aborda as melhores práticas para integrar SPDATA ao BI de forma segura e legalmente adequada.</p>
+    <h2>Por Que LGPD é Crítica em Hospitais?</h2>
+    <p>A Lei Geral de Proteção de Dados (LGPD) classifica dados de saúde como<strong>dados sensíveis</strong>, exigindo proteção reforçada. Vazamentos podem resultar em:</p>
+    <ul>
+  <li>Multas de até 2% do faturamento (limitadas a R$ 50 milhões por infração)</li>
+  <li>Suspensão parcial do tratamento de dados</li>
+  <li>Danos reputacionais severos</li>
+  <li>Ações judiciais de pacientes afetados</li>
+  <li>Penalidades de órgãos reguladores (CFM, ANS)</li></ul>
+    <p>Por isso, qualquer extração de dados do SPDATA para BI deve seguir princípios rígidos de segurança e minimização de dados.</p>
+    <h2>Princípios da LGPD Aplicados a BI Hospitalar</h2>
+    <h3>1. Minimização de Dados</h3>
+    <p>Extraia apenas os dados estritamente necessários para o dashboard. Se você precisa analisar ocupação de leitos, não precisa do nome do paciente - apenas o status do leito.</p>
+    <h3>2. Finalidade Específica</h3>
+    <p>Defina claramente para que os dados serão usados. "Dashboard de gestão operacional" é uma finalidade legítima. Documente essa finalidade.</p>
+    <h3>3. Segurança</h3>
+    <p>Implemente controles técnicos e administrativos para proteger os dados em trânsito e em repouso. Isso inclui criptografia, autenticação e logs de acesso.</p>
+    <h3>4. Transparência</h3>
+    <p>Mantenha registro das operações de tratamento. Quem acessa, quando, para que finalidade. Isso é essencial para auditorias.</p>
+    <h2>Estratégias para Extração Segura de Dados</h2>
+    <h3>1. Use Agregações, Não Dados Individuais</h3>
+    <figure><figcaption>❌ Evite: Dados Individuais</figcaption><pre tabindex="0"><code>SELECT
+  paciente_nome,
+  cpf,
+  data_nascimento,
+  diagnostico,
+  leito
+FROM internacoes
+WHERE data_internacao = CURRENT_DATE</code></pre></figure>
+    <figure><figcaption>✅ Prefira: Dados Agregados</figcaption><pre tabindex="0"><code>SELECT
+  setor,
+  COUNT(*) as total_internados,
+  AVG(DATEDIFF(DAY, data_internacao, CURRENT_DATE)) as tempo_medio
+FROM internacoes
+WHERE data_internacao &gt;= :data_inicio
+GROUP BY setor</code></pre></figure>
+    <h3>2. Pseudonimize Quando Necessário</h3>
+    <p>Se precisar de dados em nível individual (ex: análise de trajetória do paciente), substitua identificadores por códigos:</p>
+    <figure><figcaption>Pseudonimização</figcaption><pre tabindex="0"><code>SELECT
+  HASH(CAST(paciente_id AS VARCHAR(20))) as paciente_hash,
+  data_internacao,
+  tempo_permanencia,
+  tipo_alta
+FROM internacoes</code></pre></figure>
+    <h3>3. Mantenha Dados On-Premises</h3>
+    <p>A forma mais segura de proteger dados sensíveis é <strong>não enviá-los para fora do hospital</strong>. Com o Fire2API:</p>
+    <ul>
+  <li>APIs rodam 100% na infraestrutura local</li>
+  <li>Dados não trafegam pela internet pública</li>
+  <li>Power BI pode conectar via rede interna</li>
+  <li>Logs ficam no servidor do hospital</li></ul>
+    <h2>Comparação: Abordagens de Extração de Dados</h2>
+    <div class="overflow" tabindex="0"><table><thead>
+    <tr><th>Abordagem</th><th>Risco LGPD</th><th>Praticidade</th><th>Recomendação</th></tr></thead><tbody>
+    <tr><td>Exportação CSV/Excel</td><td>Alto</td><td>Alta</td><td>Evitar</td></tr>
+    <tr><td>BI na nuvem (dados na nuvem)</td><td>Alto</td><td>Alta</td><td>Evitar com dados sensíveis</td></tr>
+    <tr><td>Banco intermediário na nuvem</td><td>Médio-Alto</td><td>Média</td><td>Apenas dados agregados</td></tr>
+    <tr><td>API REST local + BI local</td><td>Baixo</td><td>Média</td><td>Recomendado</td></tr>
+    <tr><td>API REST local + BI Service (gateway)</td><td>Baixo</td><td>Alta</td><td>Recomendado</td></tr></tbody></table></div>
+    <h2>Implementando Controles de Segurança</h2>
+    <h3>1. Autenticação nas APIs</h3>
+    <p>Todas as APIs que expõem dados do SPDATA devem exigir autenticação:</p>
+    <figure><figcaption>Cabeçalho de Autenticação</figcaption><pre tabindex="0"><code>GET /api/ocupacao-leitos
+Authorization: Bearer &lt;ACCESS_KEY&gt;</code></pre></figure>
+    <h3>2. Restrição de rede no perímetro</h3>
+    <p>Restrinja a origem do tráfego no firewall, VPN ou reverse proxy:</p>
+    <ul>
+  <li>Apenas a rede interna do hospital</li>
+  <li>Máquinas específicas de BI</li>
+  <li>VPN para acesso remoto</li></ul>
+    <h3>3. Logs de Acesso</h3>
+    <p>Registre todas as requisições às APIs:</p>
+    <figure><figcaption>Exemplo de Log</figcaption><pre tabindex="0"><code>{
+  &quot;timestamp&quot;: &quot;2024-01-15T14:30:00Z&quot;,
+  &quot;endpoint&quot;: &quot;/api/ocupacao-leitos&quot;,
+  &quot;user&quot;: &quot;dashboard_bi&quot;,
+  &quot;ip&quot;: &quot;192.168.1.100&quot;,
+  &quot;params&quot;: {&quot;setor&quot;: &quot;UTI&quot;},
+  &quot;response_time_ms&quot;: 45
+}</code></pre></figure>
+    <h3>4. Criptografia em Trânsito</h3>
+    <p>Use HTTPS mesmo na rede interna. Isso protege contra interceptação e é uma exigência básica de conformidade.</p>
+    <h2>Checklist de Conformidade LGPD para BI Hospitalar</h2>
+    <ol>
+  <li><strong>Documente a finalidade</strong><p>Registre por escrito para que os dados serão usados nos dashboards.</p></li>
+  <li><strong>Mapeie os dados extraídos</strong><p>Liste quais campos são extraídos e classifique (sensíveis ou não).</p></li>
+  <li><strong>Implemente minimização</strong><p>Verifique se cada campo é realmente necessário. Remova o que não for.</p></li>
+  <li><strong>Configure controles técnicos</strong><p>Autenticação, criptografia, logs, controle de IP.</p></li>
+  <li><strong>Defina responsáveis</strong><p>Quem é o encarregado (DPO)? Quem administra as APIs?</p></li>
+  <li><strong>Estabeleça retenção</strong><p>Por quanto tempo os dados ficam no BI? Como são descartados?</p></li>
+  <li><strong>Prepare para auditorias</strong><p>Mantenha documentação acessível. Teste os controles periodicamente.</p></li></ol>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Preparação ilustrativa para auditoria</strong>Uma instituição pode demonstrar que os dashboards usam dados agregados, que as APIs exigem autenticação e que os controles operacionais foram documentados. A avaliação de conformidade depende do contexto e dos responsáveis pela privacidade.</aside>
+    <aside class="notice"><strong>OSS com Múltiplas Unidades</strong>Uma OSS que administra 5 hospitais centralizou BI usando Fire2API em cada unidade. Os dados são consolidados em um servidor interno da sede. Nenhum dado sai para nuvem pública. O DPO valida trimestralmente as políticas de acesso.</aside>
+    <h2>Erros Comuns a Evitar</h2>
+    <ul>
+  <li>Exportar planilhas com CPF e nome de pacientes</li>
+  <li>Usar BI na nuvem sem avaliar onde os dados ficam armazenados</li>
+  <li>Compartilhar dashboards com dados identificáveis por email</li>
+  <li>Não documentar as finalidades de uso dos dados</li>
+  <li>Ignorar logs de acesso ou não revisá-los periodicamente</li></ul>
+    <aside class="notice warn"><strong>Atenção</strong>Mesmo dados "estatísticos" podem ser reidentificados se houver granularidade excessiva. Por exemplo, "1 paciente na UTI pediátrica do hospital X no dia Y" pode identificar indiretamente a pessoa.</aside>
+    <h2>Próximos Passos</h2>
+    <p>A conformidade depende de decisões técnicas, jurídicas e operacionais. Ferramentas ajudam a aplicar controles, mas não substituem a análise de finalidade, base legal e risco.</p>
+    <ul>
+  <li>Comece revisando as queries atuais - elas extraem dados identificáveis?</li>
+  <li>Implemente Fire2API para centralizar e controlar o acesso</li>
+  <li>Documente as políticas e treine a equipe</li>
+  <li>Faça revisões periódicas de segurança</li></ul>
+    <aside class="notice"><strong>Quer implementar BI seguro com seu SPDATA?</strong><a href="../../spdata/#cta">Agende um diagnóstico gratuito ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/api-spdata/" class="guide"><div><h3>API SPDATA: Como Criar uma API para seu SPDATA</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/dashboard-spdata-power-bi/" class="guide"><div><h3>Dashboard Hospitalar com SPDATA e Power BI</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/spdata-paineis-gestao/" class="guide"><div><h3>SPDATA: Painéis de Gestão à Vista com APIs</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

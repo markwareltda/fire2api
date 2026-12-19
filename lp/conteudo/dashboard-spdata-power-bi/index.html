@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard Hospitalar SPDATA Power BI | Guia Prático - Fire2API</title>
+  <meta name="description" content="Crie dashboards hospitalares com dados do SPDATA no Power BI. Guia completo para painéis de gestão, ocupação e faturamento SUS.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/conteudo/dashboard-spdata-power-bi/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Dashboard Hospitalar SPDATA Power BI | Guia Prático - Fire2API">
+  <meta property="og:description" content="Crie dashboards hospitalares com dados do SPDATA no Power BI. Guia completo para painéis de gestão, ocupação e faturamento SUS.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/conteudo/dashboard-spdata-power-bi/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../assets/site.css">
+  <link rel="stylesheet" href="../../assets/content.css">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "headline": "Dashboard Hospitalar com SPDATA e Power BI",
+  "description": "Crie dashboards hospitalares com dados do SPDATA no Power BI. Guia completo para painéis de gestão, ocupação e faturamento SUS.",
+  "inLanguage": "pt-BR",
+  "url": "https://markwareltda.github.io/fire2api/conteudo/dashboard-spdata-power-bi/"
+}</script>
+</head>
+<body class="article">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../#produto">Produto</a><a href="../../#como-funciona">Como funciona</a><a href="../../#recursos">Recursos</a><a href="../../#seguranca">Segurança</a><a href="../../#faq">FAQ</a><a href="../../conteudo/">Conteúdo</a><a href="../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="crumb"><div class="wrap"><a href="../../conteudo/">← Voltar para conteúdo</a></div></div>
+<article class="wrap">
+  <header><h1>Dashboard Hospitalar com SPDATA e Power BI</h1><p>14 min de leitura · Dezembro 2024</p></header>
+  <div class="prose">
+    <p>Hospitais que usam <strong>SPDATA</strong> têm uma mina de dados valiosos: ocupação de leitos, produção SUS, faturamento por convênio, indicadores de qualidade. Mas extrair esses dados para criar <strong>dashboards no Power BI</strong> costuma ser um desafio - exportações manuais, planilhas intermediárias, dados sempre desatualizados.</p>
+    <p>Neste guia prático, vamos mostrar como criar dashboards hospitalares conectando SPDATA ao Power BI de forma automatizada, usando APIs REST geradas pelo Fire2API.</p>
+    <h2>O Que Você Vai Conseguir Criar</h2>
+    <p>Ao final deste guia, você terá condições de criar dashboards como:</p>
+    <ul>
+  <li>Painel de Ocupação: taxa por setor, leitos livres/ocupados em tempo real</li>
+  <li>Dashboard de Produção SUS: AIHs, BPAs, APACs por período</li>
+  <li>Painel de Faturamento: receita por convênio, glosas, inadimplência</li>
+  <li>Indicadores Assistenciais: tempo médio de permanência, giro de leito, mortalidade</li>
+  <li>Gestão à Vista: painéis para TV em enfermarias e recepção</li></ul>
+    <h2>Arquitetura da Solução</h2>
+    <figure><figcaption>Fluxo de Dados</figcaption><pre tabindex="0"><code>SPDATA (sistema hospitalar)
+    ↓
+Banco Firebird
+    ↓
+Fire2API (APIs REST locais)
+    ↓
+Power BI Desktop/Service
+    ↓
+Dashboards e Relatórios</code></pre></figure>
+    <aside class="notice"><strong>Por Que Usar APIs?</strong>Conectar Power BI diretamente ao Firebird do SPDATA é possível via ODBC. Uma API oferece operações predefinidas, autenticação separada e respostas consistentes. A forma de acesso do Power BI Service depende da rede e do gateway configurados pela instituição.</aside>
+    <h2>Passo a Passo: Configurando a Integração</h2>
+    <ol>
+  <li><strong>Instale o Fire2API</strong><p>Instale na rede do hospital, com acesso ao servidor Firebird do SPDATA.</p></li>
+  <li><strong>Crie as queries para cada dashboard</strong><p>Escreva consultas SQL para ocupação, produção SUS, faturamento, indicadores.</p></li>
+  <li><strong>Gere endpoints REST</strong><p>Configure URL, parâmetros (datas, setores) e autenticação para cada query.</p></li>
+  <li><strong>Conecte no Power BI</strong><p>Use "Obter Dados &gt; Web" para consumir as APIs.</p></li>
+  <li><strong>Monte os visuais</strong><p>Crie gráficos, tabelas e KPIs no Power BI Desktop.</p></li>
+  <li><strong>Publique no Power BI Service</strong><p>Compartilhe com a equipe e configure atualização automática.</p></li></ol>
+    <h2>Exemplos de Queries SPDATA para Power BI</h2>
+    <h3>1. Ocupação de Leitos</h3>
+    <figure><figcaption>Query: Ocupação por Setor</figcaption><pre tabindex="0"><code>SELECT
+  s.descricao as setor,
+  COUNT(l.codigo) as total_leitos,
+  SUM(CASE WHEN l.status = &#x27;O&#x27; THEN 1 ELSE 0 END) as ocupados,
+  SUM(CASE WHEN l.status = &#x27;L&#x27; THEN 1 ELSE 0 END) as livres,
+  CAST(SUM(CASE WHEN l.status = &#x27;O&#x27; THEN 1 ELSE 0 END) AS FLOAT) /
+    NULLIF(COUNT(l.codigo), 0) * 100 as taxa_ocupacao
+FROM leitos l
+JOIN setores s ON l.setor_codigo = s.codigo
+WHERE l.ativo = &#x27;S&#x27;
+GROUP BY s.descricao
+ORDER BY taxa_ocupacao DESC</code></pre></figure>
+    <h3>2. Produção SUS Mensal</h3>
+    <figure><figcaption>Query: AIH por Mês</figcaption><pre tabindex="0"><code>SELECT
+  EXTRACT(YEAR FROM i.data_internacao) as ano,
+  EXTRACT(MONTH FROM i.data_internacao) as mes,
+  COUNT(*) as total_aih,
+  SUM(CASE WHEN i.situacao = &#x27;F&#x27; THEN 1 ELSE 0 END) as faturadas,
+  SUM(CASE WHEN i.situacao = &#x27;A&#x27; THEN 1 ELSE 0 END) as abertas,
+  SUM(i.valor_aih) as valor_total
+FROM internacoes i
+WHERE i.tipo_atendimento = &#x27;SUS&#x27;
+  AND i.data_internacao &gt;= :data_inicio
+GROUP BY
+  EXTRACT(YEAR FROM i.data_internacao),
+  EXTRACT(MONTH FROM i.data_internacao)
+ORDER BY ano, mes</code></pre></figure>
+    <h3>3. Faturamento por Convênio</h3>
+    <figure><figcaption>Query: Faturamento Mensal</figcaption><pre tabindex="0"><code>SELECT
+  c.nome as convenio,
+  SUM(f.valor_apresentado) as valor_apresentado,
+  SUM(f.valor_pago) as valor_pago,
+  SUM(f.valor_glosado) as valor_glosado,
+  SUM(f.valor_apresentado - f.valor_pago) as diferenca
+FROM faturamento f
+JOIN convenios c ON f.convenio_id = c.id
+WHERE f.competencia = :competencia
+GROUP BY c.nome
+ORDER BY valor_apresentado DESC</code></pre></figure>
+    <h3>4. Indicadores de Qualidade</h3>
+    <figure><figcaption>Query: Indicadores Assistenciais</figcaption><pre tabindex="0"><code>SELECT
+  AVG(DATEDIFF(DAY, i.data_internacao, i.data_alta)) as tempo_medio_permanencia,
+  COUNT(DISTINCT i.leito_codigo) as leitos_utilizados,
+  COUNT(*) / NULLIF(COUNT(DISTINCT i.leito_codigo), 0) as giro_leito,
+  SUM(CASE WHEN i.motivo_alta = &#x27;OBITO&#x27; THEN 1 ELSE 0 END) * 100.0 /
+    NULLIF(COUNT(*), 0) as taxa_mortalidade
+FROM internacoes i
+WHERE i.data_alta BETWEEN :data_inicio AND :data_fim</code></pre></figure>
+    <aside class="notice warn"><strong>Adapte à Sua Estrutura</strong>Os nomes de tabelas e campos acima são exemplos genéricos. A estrutura real do SPDATA pode variar. Consulte seu DBA ou a documentação do SPDATA para os nomes corretos.</aside>
+    <h2>Montando o Dashboard no Power BI</h2>
+    <h3>Painel de Ocupação</h3>
+    <p>Visuais recomendados:</p>
+    <ul>
+  <li>Cartões KPI: Total de leitos, Ocupados, Taxa de ocupação geral</li>
+  <li>Gráfico de barras: Taxa de ocupação por setor</li>
+  <li>Indicador tipo gauge: Ocupação crítica (acima de 85%)</li>
+  <li>Tabela detalhada: Lista de leitos com status atual</li></ul>
+    <h3>Dashboard de Produção SUS</h3>
+    <p>Visuais recomendados:</p>
+    <ul>
+  <li>Gráfico de linha: Evolução mensal de AIHs</li>
+  <li>Gráfico de pizza: Distribuição por tipo (clínico, cirúrgico)</li>
+  <li>Cartões: Total de AIHs, Valor estimado, Média por AIH</li>
+  <li>Tabela: Top 10 procedimentos por quantidade</li></ul>
+    <h3>Painel de Faturamento</h3>
+    <p>Visuais recomendados:</p>
+    <ul>
+  <li>Gráfico de barras empilhadas: Apresentado vs Pago vs Glosado</li>
+  <li>Cartões: Receita total, Glosas, % de glosa</li>
+  <li>Gráfico treemap: Faturamento por convênio</li>
+  <li>Tabela: Detalhamento por convênio e competência</li></ul>
+    <h2>Configurando Atualização Automática</h2>
+    <ol>
+  <li><strong>Publique o relatório no Power BI Service</strong><p>No Power BI Desktop, clique em Publicar e selecione o workspace.</p></li>
+  <li><strong>Configure o gateway (se necessário)</strong><p>Se a API não for acessível externamente, instale o Power BI Gateway.</p></li>
+  <li><strong>Defina a agenda de atualização</strong><p>No workspace, vá em Configurações do dataset e defina a frequência (ex: a cada hora).</p></li>
+  <li><strong>Teste a atualização</strong><p>Execute uma atualização manual para verificar se está funcionando.</p></li></ol>
+    <aside class="notice"><strong>Gestão à Vista</strong>Para painéis em TV (enfermaria, recepção), use o Power BI em modo de tela cheia e configure atualização automática a cada 15-30 minutos. Considere usar um mini-PC dedicado conectado à TV.</aside>
+    <h2>Segurança e LGPD</h2>
+    <p>Dashboards hospitalares lidam com dados sensíveis. Siga estas práticas:</p>
+    <ul>
+  <li>Use agregações: mostre totais, não dados individuais de pacientes</li>
+  <li>Controle acesso: configure permissões no Power BI Service</li>
+  <li>Mantenha local: Fire2API roda on-premises, dados não vão para nuvem</li>
+  <li>Registre acessos: ative logs de visualização no Power BI</li>
+  <li>Limite campos: exponha apenas o necessário em cada API</li></ul>
+    <h2>Cenários ilustrativos, não relatos de clientes</h2>
+    <aside class="notice"><strong>Hospital Universitário com Painel de Gestão</strong>Um hospital universitário criou um painel de gestão à vista com dados do SPDATA. A TV na recepção mostra ocupação em tempo real. A diretoria acessa via Power BI Service dashboards de faturamento e indicadores. Atualização a cada 30 minutos.</aside>
+    <aside class="notice"><strong>Rede de UPAs com Dashboard Centralizado</strong>Uma rede de UPAs usa um único dashboard para monitorar todas as unidades. Cada UPA tem Fire2API local expondo dados do SPDATA. Um consolidador central agrega os dados para a gestão regional, permitindo comparações entre unidades.</aside>
+    <h2>Próximos Passos</h2>
+    <ul>
+  <li>Comece com 1 dashboard (ex: ocupação) e expanda gradualmente</li>
+  <li>Envolva usuários finais na definição dos visuais</li>
+  <li>Documente as queries e endpoints para a equipe de TI</li>
+  <li>Configure alertas no Power BI para situações críticas</li></ul>
+    <aside class="notice"><strong>Pronto para criar dashboards hospitalares com seu SPDATA?</strong><a href="../../spdata/#cta">Agende um diagnóstico gratuito ↗</a></aside>
+  </div>
+</article>
+<section class="related"><div class="wrap"><h2>Artigos relacionados</h2>
+  <div class="tiles">
+    <a href="../../conteudo/api-spdata/" class="guide"><div><h3>API SPDATA: Como Criar uma API para seu SPDATA</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/spdata-bi-lgpd/" class="guide"><div><h3>Extrair Dados do SPDATA para BI com LGPD</h3><span>Ler guia →</span></div></a>
+    <a href="../../conteudo/spdata-paineis-gestao/" class="guide"><div><h3>SPDATA: Painéis de Gestão à Vista com APIs</h3><span>Ler guia →</span></div></a>
+  </div></div></section>
+<section class="invite"><div class="wrap">
+  <h2>Quer transformar consultas do Firebird em endpoints controlados?</h2>
+  <p>Explore o código aberto ou fale com a Markware sobre consultoria, implantação e suporte para sua integração.</p>
+  <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte" class="button outline">Falar com a Markware</a><a href="../../docs/" class="button outline">Ver documentação</a></div>
+</div></section>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../" class="brand"><img src="../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../#produto">Início</a><a href="../../#como-funciona">Como funciona</a><a href="../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../docs/">Documentação</a><a href="../../conteudo/">Conteúdo</a><a href="../../spdata/">Caso de uso S.P.DATA</a><a href="../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criar seu primeiro endpoint | Documentação Fire2API</title>
+  <meta name="description" content="Conclua o fluxo inicial com uma Access Key, uma rota testada e a documentação da instância.">
+  <link rel="canonical" href="https://markwareltda.github.io/fire2api/docs/primeiros-passos/primeiro-endpoint/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Criar seu primeiro endpoint | Documentação Fire2API">
+  <meta property="og:description" content="Conclua o fluxo inicial com uma Access Key, uma rota testada e a documentação da instância.">
+  <meta property="og:url" content="https://markwareltda.github.io/fire2api/docs/primeiros-passos/primeiro-endpoint/">
+  <meta property="og:image" content="https://markwareltda.github.io/fire2api/assets/og-open-source.png">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="../../../assets/fire2api-logo.svg">
+  <link rel="preload" href="../../../assets/fonts/InstrumentSans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../../../assets/site.css">
+  <link rel="stylesheet" href="../../../assets/docs.css">
+  <script src="../../../assets/docs.js" defer></script>
+</head>
+<body class="docs">
+<a class="skip" href="#main">Ir para o conteúdo</a>
+<header class="topbar">
+  <div class="wrap bar">
+    <a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
+    <nav class="desktop" aria-label="Principal"><a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a></nav>
+    <div class="tools"><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="../../../en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
+    <nav id="navigation" aria-label="Menu">
+      <a href="#main" class="close" aria-label="Fechar menu">×</a>
+      <a href="../../../#produto">Produto</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#recursos">Recursos</a><a href="../../../#seguranca">Segurança</a><a href="../../../#faq">FAQ</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+<div class="manual">
+  <aside class="sidebar">
+    <details open id="chapters">
+      <summary>Central de ajuda</summary>
+      <search hidden>
+        <label for="search">Buscar na documentação</label>
+        <input type="search" id="search" autocomplete="off" placeholder="Pesquisar…">
+        <p role="status"></p>
+      </search>
+      <nav id="topics" aria-label="Documentação">
+<section><h2>Início</h2>
+<a href="../../../docs/">Visão geral</a>
+</section>
+<section><h2>Primeiros passos</h2>
+<a href="../../../docs/primeiros-passos/introducao/">Entender a Fire2API</a>
+<a href="../../../docs/primeiros-passos/conceitos-basicos/">Conhecer os conceitos básicos</a>
+<a href="../../../docs/primeiros-passos/entrar-no-painel/">Entrar no painel</a>
+<a href="../../../docs/primeiros-passos/primeiro-endpoint/" aria-current="page">Criar seu primeiro endpoint</a>
+</section>
+<section><h2>Rotas</h2>
+<a href="../../../docs/rotas/criar-rota/">Criar uma rota</a>
+<a href="../../../docs/rotas/configurar-parametros/">Configurar parâmetros</a>
+<a href="../../../docs/rotas/testar-e-publicar/">Testar e publicar uma rota</a>
+<a href="../../../docs/rotas/localizar-editar-excluir/">Localizar, editar ou excluir uma rota</a>
+</section>
+<section><h2>Access Keys</h2>
+<a href="../../../docs/acesso/criar-access-key/">Criar uma Access Key</a>
+<a href="../../../docs/acesso/gerenciar-access-keys/">Gerenciar Access Keys</a>
+</section>
+<section><h2>Fluxos principais</h2>
+<a href="../../../docs/fluxos/publicar-uma-integracao/">Publicar uma integração</a>
+<a href="../../../docs/fluxos/liberar-acesso-ao-consumidor/">Liberar acesso ao consumidor</a>
+<a href="../../../docs/fluxos/revisar-uma-integracao-com-falha/">Revisar uma integração com falha</a>
+</section>
+<section><h2>Acompanhamento</h2>
+<a href="../../../docs/acompanhamento/entender-o-dashboard/">Entender o Dashboard</a>
+<a href="../../../docs/acompanhamento/acompanhar-e-cancelar-execucoes/">Acompanhar e cancelar execuções</a>
+<a href="../../../docs/acompanhamento/verificar-sistema-e-swagger/">Verificar a instância e abrir o Swagger</a>
+</section>
+<section><h2>Problemas comuns</h2>
+<a href="../../../docs/problemas-comuns/">Resolver problemas comuns</a>
+<a href="../../../docs/problemas-comuns/nao-consigo-entrar/">Não consigo entrar no painel</a>
+<a href="../../../docs/problemas-comuns/rota-nao-aparece/">A rota não aparece</a>
+<a href="../../../docs/problemas-comuns/teste-da-rota-falhou/">O teste da rota falhou</a>
+<a href="../../../docs/problemas-comuns/access-key-rejeitada/">A Access Key foi rejeitada</a>
+<a href="../../../docs/problemas-comuns/execucao-nao-termina/">A execução não termina</a>
+</section>
+<section><h2>Referência</h2>
+<a href="../../../docs/perguntas-frequentes/">Perguntas frequentes</a>
+<a href="../../../docs/glossario/">Glossário</a>
+<a href="../../../docs/suporte/">Pedir suporte</a>
+</section>
+      </nav>
+    </details>
+  </aside>
+  <article class="prose">
+    <header>
+      <a href="../../../docs/">Documentação</a>
+      <h1>Criar seu primeiro endpoint</h1>
+      <p>Conclua o fluxo inicial com uma Access Key, uma rota testada e a documentação da instância.</p>
+    </header>
+<p>Este guia leva você do primeiro acesso até uma rota ativa que pode ser encontrada no Swagger da sua instância.</p>
+<h2 id="antes-de-comecar">Antes de começar</h2>
+<p>Você precisa de:</p>
+<ul>
+<li>acesso ao painel;</li>
+<li>uma operação Firebird aprovada;</li>
+<li>um caminho e método definidos;</li>
+<li>os parâmetros que o consumidor enviará.</li>
+</ul>
+<h2 id="resultado-esperado">Resultado esperado</h2>
+<p>Ao final, você terá uma Access Key guardada, uma rota testada e ativa e um local para consultar como consumi-la.</p>
+<ol class="walkthrough">
+<li><p>Abra <strong>Access Keys</strong>, clique em <strong>Criar primeira chave</strong> ou <strong>Criar chave</strong> e informe uma descrição que identifique o consumidor.</p></li>
+<li><p>Copie a chave exibida e guarde-a em um local seguro antes de clicar em <strong>Já armazenei a chave</strong>. Ela não será exibida novamente.</p></li>
+<li><p>Abra <strong>Rotas</strong>, clique em <strong>Nova rota</strong> e preencha <strong>Caminho</strong>, <strong>Método</strong>, <strong>Descrição</strong>, <strong>Tags</strong> e <strong>SQL Firebird</strong>.</p></li>
+<li><p>Revise os parâmetros detectados. Confirme nome, origem, tipo e se cada informação é obrigatória.</p></li>
+<li><p>Clique em <strong>Salvar rota</strong>. Na lista de rotas, clique em <strong>Testar</strong>, preencha os campos e selecione <strong>Executar teste</strong>.</p></li>
+<li><p>Verifique o resultado e confirme que a rota aparece como <strong>Ativa</strong>. Depois, abra <strong>Sistema</strong> e use <strong>Abrir Swagger</strong>.</p></li>
+</ol>
+
+<aside class="notice success"><strong>O teste é seguro</strong><p>O teste administrativo sempre faz rollback. Ele permite conferir entradas e resultado sem manter alterações feitas durante o teste.</p></aside>
+<h2 id="como-saber-se-deu-certo">Como saber se deu certo</h2>
+<ul>
+<li>A Access Key aparece como <strong>Ativa</strong> na lista.</li>
+<li>A rota aparece na tela <strong>Rotas</strong> com método, caminho e status <strong>Ativa</strong>.</li>
+<li>O teste mostra linhas retornadas ou a quantidade de linhas afetadas.</li>
+<li>A rota pode ser encontrada no Swagger da instância.</li>
+</ul>
+<h2 id="se-algo-nao-aparecer">Se algo não aparecer</h2>
+<p>Consulte <a href="../../../docs/problemas-comuns/rota-nao-aparece/">A rota não aparece</a> ou <a href="../../../docs/problemas-comuns/teste-da-rota-falhou/">O teste da rota falhou</a>.</p>
+<h2 id="proximo-passo">Próximo passo</h2>
+<p>Veja o fluxo completo para <a href="../../../docs/fluxos/publicar-uma-integracao/">publicar uma integração</a>.</p>
+    <nav class="siblings" aria-label="Navegar entre guias">
+      <a href="../../../docs/primeiros-passos/entrar-no-painel/"><span>← Anterior</span>Entrar no painel</a>
+      <a href="../../../docs/rotas/criar-rota/"><span>Próximo →</span>Criar uma rota</a>
+    </nav>
+  </article>
+  <aside class="outline-nav"><nav aria-label="Nesta página"><h2>Nesta página</h2><a href="#antes-de-comecar">Antes de começar</a><a href="#resultado-esperado">Resultado esperado</a><a href="#como-saber-se-deu-certo">Como saber se deu certo</a><a href="#se-algo-nao-aparecer">Se algo não aparecer</a><a href="#proximo-passo">Próximo passo</a></nav></aside>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div><a href="../../../" class="brand"><img src="../../../assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a><p>Uma camada open source que transforma consultas aprovadas do Firebird em APIs autenticadas.</p>
+        <a href="https://github.com/markwareltda/fire2api">GitHub</a><a href="mailto:contato@markware.com.br?subject=Fire2API%20-%20Consultoria%20e%20suporte">contato@markware.com.br</a>
+      </div>
+      <div><h2>Produto</h2><a href="../../../#produto">Início</a><a href="../../../#como-funciona">Como funciona</a><a href="../../../#seguranca">Segurança</a></div>
+      <div><h2>Recursos</h2><a href="../../../docs/">Documentação</a><a href="../../../conteudo/">Conteúdo</a><a href="../../../spdata/">Caso de uso S.P.DATA</a><a href="../../../tools/uuid-generator/">UUID v4</a></div>
+      <div><h2>Projeto</h2><a href="https://github.com/markwareltda/fire2api/issues">Issues</a><a href="https://github.com/markwareltda/fire2api/blob/main/CONTRIBUTING.md">Contribuir</a><a href="https://github.com/markwareltda/fire2api/blob/main/SECURITY.md">Segurança</a></div>
+    </div>
+    <div class="legal"><p>© 2026 Fire2API by Markware. Projeto open source mantido pela Markware.</p>
+      <div><a href="https://markware.com.br/privacy">Privacidade</a> <a href="https://markware.com.br/terms">Termos</a></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

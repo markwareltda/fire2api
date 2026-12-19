@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://markwareltda.github.io/fire2api/sitemap.xml
