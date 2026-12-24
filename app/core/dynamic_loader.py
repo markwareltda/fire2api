@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import threading
 from typing import Any
@@ -21,6 +23,17 @@ from .idempotency import IdempotencyConflict, IdempotencyService
 from .query_service import QueryService
 
 logger = logging.getLogger(__name__)
+
+
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Campo repetido")
+    return obj
+
+
+def _reject_constant(_value: str) -> None:
+    raise ValueError("Numero JSON invalido")
 
 
 class DynamicRouteLoader:
@@ -70,8 +83,10 @@ class DynamicRouteLoader:
                 raw = await request.body()
                 if raw:
                     try:
-                        parsed = await request.json()
-                    except Exception:
+                        parsed = json.loads(
+                            raw, object_pairs_hook=_unique_fields, parse_constant=_reject_constant
+                        )
+                    except (ValueError, RecursionError):
                         return JSONResponse(
                             error_response("Body deve ser JSON valido"), status_code=400
                         )
@@ -85,6 +100,8 @@ class DynamicRouteLoader:
                             status_code=422,
                         )
                     body = parsed
+            if len(request.query_params.multi_items()) != len(request.query_params):
+                return JSONResponse(error_response("Parametro query repetido"), status_code=422)
             sources = {
                 "path": dict(request.path_params),
                 "query": dict(request.query_params),
@@ -99,18 +116,23 @@ class DynamicRouteLoader:
                         options,
                         execution_service.settings.query_max_rows_hard,
                     )
+                elif any(value is not None for value in options.values()):
+                    raise ValueError("LIMIT, OFFSET e ORDER_BY sao exclusivos de GET")
             except ValueError as exc:
                 return JSONResponse(error_response(str(exc)), status_code=422)
 
             idempotency = None
-            idempotency_key = request.headers.get("Idempotency-Key")
-            if method != "GET" and idempotency_key:
+            idempotency_keys = request.headers.getlist("Idempotency-Key")
+            if method != "GET" and idempotency_keys:
                 try:
-                    idempotency = IdempotencyService.begin(
+                    if len(idempotency_keys) != 1:
+                        raise ValueError("Idempotency-Key repetida")
+                    idempotency = await asyncio.to_thread(
+                        IdempotencyService.begin,
                         access_key_id=request.state.access_key_id,
                         method=method,
                         route_path=query["route_path"],
-                        idempotency_key=idempotency_key,
+                        idempotency_key=idempotency_keys[0],
                         request_hash=IdempotencyService.request_hash(
                             {"params": params, "options": options}
                         ),
@@ -146,12 +168,14 @@ class DynamicRouteLoader:
                 )
                 payload = jsonable_encoder(payload)
                 if idempotency:
-                    IdempotencyService.complete(idempotency.record_id, payload, execution_id)
+                    await asyncio.to_thread(
+                        IdempotencyService.complete, idempotency.record_id, payload, execution_id
+                    )
                 return JSONResponse(payload, status_code=200)
             except ExecutionCapacityError as exc:
                 # Only pre-dispatch failure guarantees the write never started.
                 if idempotency:
-                    IdempotencyService.abandon(idempotency.record_id)
+                    await asyncio.to_thread(IdempotencyService.abandon, idempotency.record_id)
                 response = JSONResponse(
                     error_response(
                         "Capacidade de execucao esgotada", meta={"execution_id": exc.execution_id}
@@ -283,27 +307,28 @@ class DynamicRouteLoader:
                 if isinstance(route, APIRoute) and str(route.name).startswith("dynamic_"):
                     continue
                 kept.append(route)
-            app.router.routes = kept
+            # Prepare off-app. FastAPI's include_router also composes lifespan
+            # handlers, which would accumulate on every editor save or refresh.
             self.router._fire2api_dynamic = True  # type: ignore[attr-defined]
-            previous_count = len(app.router.routes)
-            app.include_router(self.router, prefix="/api")
-            added = app.router.routes[previous_count:]
-            base = app.router.routes[:previous_count]
+            staged = APIRouter()
+            staged.include_router(self.router, prefix="/api")
             insertion = next(
                 (
                     index
-                    for index, route in enumerate(base)
+                    for index, route in enumerate(kept)
                     if isinstance(route, Mount) and route.path in ("", "/")
                 ),
-                len(base),
+                len(kept),
             )
-            app.router.routes = base[:insertion] + added + base[insertion:]
+            app.router.routes = kept[:insertion] + staged.routes + kept[insertion:]
             app.openapi_schema = None
             return len(self.loaded_routes)
 
     def reload_app(self, app: FastAPI) -> int:
-        self.load_routes()
-        return self.apply_to_app(app)
+        # Serialize snapshot + installation so a slower, stale reload can't win.
+        with self._lock:
+            self.load_routes()
+            return self.apply_to_app(app)
 
 
 dynamic_loader = DynamicRouteLoader()

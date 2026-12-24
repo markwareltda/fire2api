@@ -38,7 +38,7 @@ class IdempotencyService:
         idempotency_key: str,
         request_hash: str,
     ) -> IdempotencyDecision:
-        if not idempotency_key or len(idempotency_key) > 200:
+        if not idempotency_key.strip() or len(idempotency_key) > 200:
             raise ValueError("Idempotency-Key deve conter entre 1 e 200 caracteres")
         if any(char in idempotency_key for char in "\r\n\t"):
             raise ValueError("Idempotency-Key invalida")

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,7 +16,7 @@ from .core.auth_middleware import AuthMiddleware
 from .core.database import dispose_engines, get_firebird_engine, get_metastore_engine
 from .core.dynamic_loader import dynamic_loader
 from .core.execution_service import execution_service
-from .core.middleware import RequestSecurityMiddleware
+from .core.middleware import RequestBodyTooLarge, RequestSecurityMiddleware, oversized_body_response
 from .core.migrations import current_revision, head_revision, upgrade_metastore
 from .core.settings import get_settings
 from .ui import install_ui
@@ -31,9 +32,8 @@ logging.basicConfig(
 async def lifespan(app: FastAPI):
     upgrade_metastore()
     execution_service.startup()
-    dynamic_loader.load_routes()
-    dynamic_loader.apply_to_app(app)
     try:
+        dynamic_loader.reload_app(app)
         yield
     finally:
         await execution_service.shutdown()
@@ -50,10 +50,11 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 app.include_router(admin_router, prefix="/api/base/admin", include_in_schema=False)
-app.mount("/assets", StaticFiles(directory="app/assets"), name="assets")
+app.mount("/assets", StaticFiles(directory=Path(__file__).parent / "assets"), name="assets")
 
 app.add_middleware(AuthMiddleware)
 app.add_middleware(RequestSecurityMiddleware)
+app.add_exception_handler(RequestBodyTooLarge, oversized_body_response)
 
 
 @app.exception_handler(RequestValidationError)
@@ -88,14 +89,14 @@ def health():
     checks = {"metastore": False, "migration": False, "firebird": False}
     try:
         with get_metastore_engine().connect() as connection:
-            connection.execute(text("SELECT 1"))
+            connection.execute(text("SELECT 1")).scalar_one()
         checks["metastore"] = True
         checks["migration"] = current_revision() == head_revision()
     except Exception:
         checks["migration"] = False
     try:
         with get_firebird_engine().connect() as connection:
-            connection.execute(text("SELECT 1 FROM RDB$DATABASE"))
+            connection.execute(text("SELECT 1 FROM RDB$DATABASE")).scalar_one()
         checks["firebird"] = True
     except Exception:
         checks["firebird"] = False
@@ -121,15 +122,18 @@ def admin_compat_redirect(path: str = ""):
 def custom_openapi():
     if app.openapi_schema:
         return app.openapi_schema
+    routes = app.routes
     schema = get_openapi(
-        title=app.title, version=app.version, description=app.description, routes=app.routes
+        title=app.title, version=app.version, description=app.description, routes=routes
     )
     schema.setdefault("components", {}).setdefault("securitySchemes", {})["BearerAuth"] = {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "Access Key",
     }
-    app.openapi_schema = schema
+    # Avoid caching a retired snapshot if an admin refreshed routes during generation.
+    if routes is app.routes:
+        app.openapi_schema = schema
     return schema
 
 

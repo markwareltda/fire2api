@@ -4,11 +4,13 @@ import asyncio
 import contextlib
 import logging
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from weakref import WeakValueDictionary
 
 from .database import get_db_connection
 from .query_service import QueryExecutionResult, QueryService
@@ -19,6 +21,8 @@ ACQUIRE_SECONDS = 0.3
 EXECUTION_SECONDS = 60
 HISTORY_LIMIT = 500
 TERMINAL = {"completed", "failed", "canceled", "timeout"}
+# isc_lock_timeout and the configuration, attachment and statement timeout codes.
+FIREBIRD_TIMEOUT_CODES = {335544510, 335545127, 335545128, 335545129}
 
 
 class ExecutionCapacityError(Exception):
@@ -42,25 +46,53 @@ class ExecutionContext:
     owner_hash: str
     cancel_event: threading.Event = field(default_factory=threading.Event)
     dbapi_connection: Any = None
-    slots: bool = False
+    slots: tuple[asyncio.Semaphore, asyncio.Semaphore] | None = None
+    deadline: float | None = None
+    finishing: bool = False
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+    _driver_lock: threading.Lock = field(default_factory=threading.Lock)
+    request_id: str | None = None
+
+    def expired(self) -> bool:
+        return self.deadline is not None and time.monotonic() >= self.deadline
 
     def canceled(self) -> bool:
-        return self.cancel_event.is_set()
+        return self.cancel_event.is_set() or self.expired()
 
     def register(self, connection: Any) -> None:
-        self.dbapi_connection = connection
+        # Wait for any in-flight native cancellation before releasing the attachment.
+        with self._driver_lock, self._lock:
+            self.dbapi_connection = connection
+            self.finishing = connection is None
 
-    def cancel(self) -> None:
-        self.cancel_event.set()
-        QueryService.request_cancel(self.dbapi_connection)
+    def cancel(self, executor: ThreadPoolExecutor | None = None) -> bool:
+        with self._lock:
+            if self.finishing:
+                return False
+            if self.cancel_event.is_set():
+                return True
+            self.cancel_event.set()
+            if self.dbapi_connection is None:
+                return True
+        if executor is not None:
+            executor.submit(self._interrupt)
+        else:
+            self._interrupt()
+        return True
+
+    def _interrupt(self) -> None:
+        with self._driver_lock:
+            QueryService.request_cancel(self.dbapi_connection)
 
 
 class ExecutionService:
     def __init__(self) -> None:
         self.settings = get_settings()
         self.executor: ThreadPoolExecutor | None = None
+        self.interrupts: ThreadPoolExecutor | None = None
         self.global_sem: asyncio.Semaphore | None = None
-        self.owner_sems: dict[str, asyncio.Semaphore] = {}
+        self.owner_sems: WeakValueDictionary[str, asyncio.Semaphore] = WeakValueDictionary()
+        self.pending: set[asyncio.Future] = set()
         self.contexts: dict[str, ExecutionContext] = {}
         self.context_lock = threading.Lock()
 
@@ -72,17 +104,23 @@ class ExecutionService:
             self.settings.firebird_pool_size + self.settings.firebird_max_overflow,
         )
         self.executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="f2a")
+        self.interrupts = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="f2a-cancel")
         self.global_sem = asyncio.Semaphore(workers)
         self.owner_sems.clear()
 
     async def shutdown(self) -> None:
+        executor, self.executor = self.executor, None
         with self.context_lock:
-            for context in self.contexts.values():
-                context.cancel()
-            self.contexts.clear()
-        if self.executor:
-            self.executor.shutdown(wait=False, cancel_futures=True)
-        self.executor = None
+            active = list(self.contexts.values())
+        for context in active:
+            context.cancel(self.interrupts)
+        if executor:
+            executor.shutdown(wait=False)
+        if self.pending:
+            await asyncio.wait(tuple(self.pending), timeout=5)
+        if self.interrupts:
+            self.interrupts.shutdown(wait=False)
+            self.interrupts = None
 
     async def execute(
         self,
@@ -101,17 +139,37 @@ class ExecutionService:
             raise RuntimeError("ExecutionService nao inicializado")
         execution_id = uuid.uuid4().hex
         context = ExecutionContext(execution_id, owner_hash)
+        context.request_id = getattr(getattr(request, "state", None), "request_id", None)
         validation = QueryService.validate_query(query_sql, http_method)
-        statement_type = validation.get("statement_type", "unknown")
-        self._insert_record(context, route_type, route_ref, http_method, statement_type)
+        if not validation["valid"]:
+            raise ValueError(validation["error"])
+        statement_type = validation["statement_type"]
         with self.context_lock:
             self.contexts[execution_id] = context
         future = None
         try:
-            if not await self._acquire(context):
-                self._status(execution_id, "failed", "Capacidade esgotada", finished=True)
+            # The insert may already be running on a SQLite thread when the caller
+            # disconnects. Order the cancellation update after the insert commits.
+            insert = asyncio.create_task(
+                asyncio.to_thread(
+                    self._insert_record, context, route_type, route_ref, http_method, statement_type
+                )
+            )
+            await asyncio.shield(insert)
+            acquired = await self._acquire(context)
+            if acquired and request is not None and await request.is_disconnected():
+                context.cancel(self.interrupts)
+            if context.canceled() or not self.executor:
+                await asyncio.to_thread(
+                    self._status, execution_id, "canceled", "Cancelado", finished=True
+                )
+                raise ExecutionCanceledError(execution_id)
+            if not acquired:
+                await asyncio.to_thread(
+                    self._status, execution_id, "failed", "Capacidade esgotada", finished=True
+                )
                 raise ExecutionCapacityError(execution_id)
-            self._status(execution_id, "running", started=True)
+            context.deadline = time.monotonic() + EXECUTION_SECONDS
             future = asyncio.get_running_loop().run_in_executor(
                 self.executor,
                 self._worker,
@@ -123,14 +181,27 @@ class ExecutionService:
                 rollback,
             )
         except asyncio.CancelledError:
-            self._status(execution_id, "canceled", "Cancelado", finished=True)
+            await insert
+            await asyncio.to_thread(
+                self._status, execution_id, "canceled", "Cancelado", finished=True
+            )
             raise
         finally:
             if future is None:
                 self._release(context)
                 with self.context_lock:
                     self.contexts.pop(execution_id, None)
-        future.add_done_callback(lambda _: self._release(context))
+
+        def done(worker: asyncio.Future) -> None:
+            self.pending.discard(worker)
+            self._release(context)
+            # A timed-out caller no longer awaits this future. Retrieve any late
+            # exception to avoid asyncio logging the driver's message and SQL.
+            if not worker.cancelled():
+                worker.exception()
+
+        self.pending.add(future)
+        future.add_done_callback(done)
         disconnect = None
         if request is not None:
             disconnect = asyncio.create_task(self._watch_disconnect(request, context))
@@ -139,13 +210,15 @@ class ExecutionService:
                 asyncio.shield(future), timeout=EXECUTION_SECONDS
             )
         except asyncio.CancelledError:
-            context.cancel()
+            context.cancel(self.interrupts)
             raise
         except QueryService.QueryExecutionCanceledError as exc:
             raise ExecutionCanceledError(execution_id) from exc
         except TimeoutError as exc:
-            context.cancel()
-            self._status(execution_id, "timeout", "Tempo limite excedido", finished=True)
+            context.cancel(self.interrupts)
+            await asyncio.to_thread(
+                self._status, execution_id, "timeout", "Tempo limite excedido", finished=True
+            )
             raise ExecutionTimeoutError(execution_id) from exc
         finally:
             if disconnect:
@@ -155,6 +228,9 @@ class ExecutionService:
 
     def _worker(self, context, method, sql, params, options, rollback) -> QueryExecutionResult:
         try:
+            if context.canceled():
+                raise QueryService.QueryExecutionCanceledError()
+            self._status(context.execution_id, "running", started=True)
             result = QueryService.execute_query(
                 sql,
                 params,
@@ -167,6 +243,8 @@ class ExecutionService:
                 register_dbapi_connection=context.register,
                 rollback=rollback,
             )
+            if context.canceled():
+                raise QueryService.QueryExecutionCanceledError()
             self._status(
                 context.execution_id,
                 "completed",
@@ -174,13 +252,20 @@ class ExecutionService:
                 affected_rows=result.affected_rows,
             )
             return result
-        except QueryService.QueryExecutionCanceledError:
-            self._status(context.execution_id, "canceled", "Cancelado", finished=True)
-            raise
         except Exception as exc:
+            codes = getattr(getattr(exc, "orig", exc), "gds_codes", ()) or ()
+            if context.expired() or FIREBIRD_TIMEOUT_CODES.intersection(codes):
+                self._status(
+                    context.execution_id, "timeout", "Tempo limite excedido", finished=True
+                )
+                raise ExecutionTimeoutError(context.execution_id) from None
+            if context.canceled() or isinstance(exc, QueryService.QueryExecutionCanceledError):
+                self._status(context.execution_id, "canceled", "Cancelado", finished=True)
+                raise QueryService.QueryExecutionCanceledError() from None
             logger.error(
-                "Execucao Firebird falhou execution_id=%s error_type=%s",
+                "Execucao Firebird falhou execution_id=%s request_id=%s error_type=%s",
                 context.execution_id,
+                context.request_id,
                 type(exc).__name__,
             )
             self._status(
@@ -195,7 +280,7 @@ class ExecutionService:
         while True:
             await asyncio.sleep(0.2)
             if await request.is_disconnected():
-                context.cancel()
+                context.cancel(self.interrupts)
                 return
             with self.context_lock:
                 if context.execution_id not in self.contexts:
@@ -217,18 +302,15 @@ class ExecutionService:
                     raise
         except TimeoutError:
             return False
-        context.slots = True
+        context.slots = (self.global_sem, owner_sem)
         return True
 
     def _release(self, context: ExecutionContext) -> None:
         if not context.slots:
             return
-        if self.global_sem:
-            self.global_sem.release()
-        owner = self.owner_sems.get(context.owner_hash)
-        if owner:
-            owner.release()
-        context.slots = False
+        for slot in context.slots:
+            slot.release()
+        context.slots = None
 
     def _insert_record(self, context, route_type, route_ref, method, statement_type) -> None:
         with get_db_connection() as conn:
@@ -282,7 +364,7 @@ class ExecutionService:
                     execution_id,
                 ),
             )
-            if status in TERMINAL:
+            if status in TERMINAL and cursor.rowcount:
                 conn.execute(
                     """
                     DELETE FROM execution_history WHERE execution_id IN (
@@ -324,8 +406,8 @@ class ExecutionService:
             return {"ok": False, "reason": "already_finished", "status": row["status"]}
         with self.context_lock:
             context = self.contexts.get(execution_id)
-        if context:
-            context.cancel()
+        if not context or not context.cancel(self.interrupts):
+            return {"ok": False, "reason": "already_finished", "status": row["status"]}
         self._status(execution_id, "cancel_requested", "Cancelamento solicitado")
         return {"ok": True, "status": "cancel_requested"}
 

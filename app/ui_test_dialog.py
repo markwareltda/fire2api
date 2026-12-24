@@ -9,7 +9,6 @@ from typing import Any
 
 from nicegui import ui
 
-from .core.audit import record_admin_audit
 from .core.execution_service import execution_service
 from .core.query_service import QueryExecutionResult, QueryService
 from .core.settings import get_settings
@@ -24,6 +23,7 @@ from .ui_components import (
     icon_button,
     method_badge,
     notify,
+    record_ui_audit,
 )
 
 logger = logging.getLogger(__name__)
@@ -127,6 +127,8 @@ def show_test(query_id: int, authorized: Callable[[], bool]) -> None:
             except ValueError as exc:
                 results.refresh(None, "", str(exc))
                 return
+            if not authorized():
+                return
             execution_id, result = await execution_service.execute(
                 owner_hash="admin-ui",
                 route_type="admin_test",
@@ -139,7 +141,7 @@ def show_test(query_id: int, authorized: Callable[[], bool]) -> None:
             )
             if not authorized():
                 return
-            record_admin_audit("query.test", "query", query_id)
+            record_ui_audit("query.test", "query", query_id)
             if not dialog.is_deleted:
                 results.refresh(result, execution_id, "")
         except Exception as exc:
@@ -162,7 +164,11 @@ def show_test(query_id: int, authorized: Callable[[], bool]) -> None:
                     )
             icon_button("x", "Fechar teste", dialog.close).mark("route-test-close")
         with ui.element("div").classes("p-5 grid gap-6"):
-            alert("Teste com rollback. Nenhuma alteração será gravada no Firebird.", kind="success")
+            alert(
+                "Teste com rollback da transação. Sequências e transações autônomas "
+                "podem produzir efeitos permanentes.",
+                kind="warning",
+            )
             with ui.element("div").classes("grid lg:grid-cols-2 gap-6 items-start"):
                 with ui.element("div").classes("grid gap-4 min-w-0"):
                     for source, label in (

@@ -218,7 +218,7 @@ async def test_disconnected_client_cancels_active_execution(monkeypatch):
 
     monkeypatch.setattr(QueryService, "execute_query", wait_for_cancel)
     request = AsyncMock()
-    request.is_disconnected.return_value = True
+    request.is_disconnected.side_effect = [False, True]
     try:
         with pytest.raises(ExecutionCanceledError):
             await service.execute(

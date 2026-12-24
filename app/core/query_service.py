@@ -1,18 +1,23 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
+import sqlite3
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import text
+import regex  # type: ignore[import-untyped]
+from firebird.driver import CancelType, Isolation, TraAccessMode, tpb  # type: ignore[import-untyped]
+from firebird.driver.types import ReqInfoCode, StmtInfoCode  # type: ignore[import-untyped]
 
 from .database import get_db_connection, get_firebird_engine
 from .settings import DEFAULT_FETCH_SIZE, DEFAULT_MAX_ROWS
 
 logger = logging.getLogger(__name__)
+RULE_TIMEOUT_SECONDS = 0.025
 
 
 @dataclass(slots=True)
@@ -43,10 +48,12 @@ class QueryService:
         "CONNECT",
         "DISCONNECT",
     }
+    _IDENTIFIER = r"[A-Za-z_][A-Za-z0-9_$]{0,62}"
     _ORDER_ITEM = re.compile(
-        r"^[A-Za-z_][A-Za-z0-9_$]*(?:\.[A-Za-z_][A-Za-z0-9_$]*)?(?:\s+(?:ASC|DESC))?$",
-        re.IGNORECASE,
+        rf"{_IDENTIFIER}(?:\.{_IDENTIFIER})?(?:[ \t]+(?:ASC|DESC))?",
+        re.IGNORECASE | re.ASCII,
     )
+    _BIND = re.compile(r"(?<![\w$:]):([A-Za-z_][A-Za-z0-9_]*)(?![\w$])")
 
     @staticmethod
     def _bool(value: Any) -> bool:
@@ -80,51 +87,63 @@ class QueryService:
         return str(name).upper()
 
     @classmethod
-    def get_all_queries(cls, *, active_only: bool = False) -> list[dict[str, Any]]:
+    def get_all_queries(
+        cls, *, active_only: bool = False, summary_only: bool = False, include_sql: bool = True
+    ) -> list[dict[str, Any]]:
         with get_db_connection() as conn:
-            if active_only:
-                rows = conn.execute(
-                    "SELECT * FROM queries WHERE is_active = 1 ORDER BY route_path, method"
-                ).fetchall()
+            # Both reads must see the same route/parameter snapshot during reload.
+            conn.execute("BEGIN")
+            if summary_only:
+                select = "SELECT id, route_path, method, description, tags, is_active FROM queries"
+            elif not include_sql:
+                select = (
+                    "SELECT id, route_path, method, description, tags, is_active, created_at, "
+                    "updated_at FROM queries"
+                )
             else:
-                rows = conn.execute("SELECT * FROM queries ORDER BY route_path, method").fetchall()
-            result = []
-            for row in rows:
-                query = cls._normalize_query(row)
-                query["parameters"] = [
-                    cls._normalize_parameter(item)
-                    for item in conn.execute(
-                        "SELECT * FROM parameters WHERE query_id = ? ORDER BY position, name",
-                        (query["id"],),
-                    ).fetchall()
-                ]
-                result.append(query)
+                select = "SELECT * FROM queries"
+            if active_only:
+                select += " WHERE is_active = 1"
+            rows = conn.execute(select + " ORDER BY route_path, method")
+            result = [cls._normalize_query(row) for row in rows]
+            if summary_only or not result:
+                return result
+            grouped: dict[int, list[dict[str, Any]]] = {row["id"]: [] for row in result}
+            select = "SELECT p.* FROM parameters p"
+            if active_only:
+                select += " JOIN queries q ON q.id = p.query_id WHERE q.is_active = 1"
+            for item in conn.execute(select + " ORDER BY p.query_id, p.position, p.name"):
+                grouped[item["query_id"]].append(cls._normalize_parameter(item))
+            for query in result:
+                query["parameters"] = grouped[query["id"]]
+        return result
+
+    @classmethod
+    def _query_with_parameters(
+        cls, conn: sqlite3.Connection, row: sqlite3.Row | None
+    ) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        result = cls._normalize_query(row)
+        result["parameters"] = cls._read_parameters(conn, row["id"])
         return result
 
     @classmethod
     def get_query_by_id(cls, query_id: int) -> dict[str, Any] | None:
         with get_db_connection() as conn:
+            conn.execute("BEGIN")
             row = conn.execute("SELECT * FROM queries WHERE id = ?", (query_id,)).fetchone()
-            if row is None:
-                return None
-            result = cls._normalize_query(row)
-            result["parameters"] = [
-                cls._normalize_parameter(item)
-                for item in conn.execute(
-                    "SELECT * FROM parameters WHERE query_id = ? ORDER BY position, name",
-                    (query_id,),
-                ).fetchall()
-            ]
-        return result
+            return cls._query_with_parameters(conn, row)
 
     @classmethod
     def get_query_by_path(cls, route_path: str, method: str = "GET") -> dict[str, Any] | None:
         with get_db_connection() as conn:
+            conn.execute("BEGIN")
             row = conn.execute(
-                "SELECT id FROM queries WHERE route_path = ? AND method = ? AND is_active = 1",
+                "SELECT * FROM queries WHERE route_path = ? AND method = ? AND is_active = 1",
                 (cls._normalize_route_path(route_path), method.upper()),
             ).fetchone()
-        return cls.get_query_by_id(int(row["id"])) if row else None
+            return cls._query_with_parameters(conn, row)
 
     @classmethod
     def create_query(cls, data: dict[str, Any]) -> int:
@@ -194,10 +213,13 @@ class QueryService:
     @classmethod
     def get_query_parameters(cls, query_id: int) -> list[dict[str, Any]]:
         with get_db_connection() as conn:
-            rows = conn.execute(
-                "SELECT * FROM parameters WHERE query_id = ? ORDER BY position, name",
-                (query_id,),
-            ).fetchall()
+            return cls._read_parameters(conn, query_id)
+
+    @classmethod
+    def _read_parameters(cls, conn: sqlite3.Connection, query_id: int) -> list[dict[str, Any]]:
+        rows = conn.execute(
+            "SELECT * FROM parameters WHERE query_id = ? ORDER BY position, name", (query_id,)
+        )
         return [cls._normalize_parameter(row) for row in rows]
 
     @classmethod
@@ -230,14 +252,10 @@ class QueryService:
                 }
             )
 
-        scrubbed = cls._strip_literals(cls._strip_comments(str(query_sql)))
-        for match in re.finditer(r"(?<!:):([A-Za-z_][A-Za-z0-9_]*)", scrubbed):
+        scrubbed = _sql_code(str(query_sql), draft=True)
+        for match in cls._BIND.finditer(scrubbed):
             name = cls._canonical_parameter_name(match.group(1))
-            if (
-                name in seen
-                or name in cls.RESERVED_PARAMETER_NAMES
-                or name.startswith("__F2A_")
-            ):
+            if name in seen or name in cls.RESERVED_PARAMETER_NAMES or name.startswith("__F2A_"):
                 continue
             seen.add(name)
             detected.append(
@@ -253,26 +271,23 @@ class QueryService:
     @classmethod
     def sync_detected_parameters(cls, query_id: int) -> dict[str, Any]:
         """Add missing detected parameters and enforce path semantics without deleting user data."""
-        query = cls.get_query_by_id(query_id)
-        if query is None:
-            raise ValueError("Query nao encontrada")
-        candidates = cls.detect_parameters(query["route_path"], query["query_sql"], query["method"])
-        detected_names = [item["name"] for item in candidates]
-        existing = {
-            cls._canonical_parameter_name(item["name"]): item for item in query["parameters"]
-        }
         created: list[str] = []
         updated: list[str] = []
 
         with get_db_connection() as conn:
-            position = int(
-                conn.execute(
-                    "SELECT COALESCE(MAX(position), 0) FROM parameters WHERE query_id = ?",
-                    (query_id,),
-                ).fetchone()[0]
+            conn.execute("BEGIN IMMEDIATE")
+            query = conn.execute("SELECT * FROM queries WHERE id = ?", (query_id,)).fetchone()
+            if query is None:
+                raise ValueError("Query nao encontrada")
+            candidates = cls.detect_parameters(
+                query["route_path"], query["query_sql"], query["method"]
             )
+            detected_names = [item["name"] for item in candidates]
+            existing = {row["name"]: row for row in cls._read_parameters(conn, query_id)}
+            position = max((int(row["position"]) for row in existing.values()), default=0)
             for candidate in candidates:
-                current = existing.get(cls._canonical_parameter_name(candidate["name"]))
+                cls._check_parameter_name(candidate["name"])
+                current = existing.get(candidate["name"])
                 if current is None:
                     position += 1
                     conn.execute(
@@ -303,9 +318,8 @@ class QueryService:
                         (current["id"], query_id),
                     )
                     updated.append(candidate["name"])
+            parameters = cls._read_parameters(conn, query_id)
             conn.commit()
-
-        parameters = cls.get_query_parameters(query_id)
         return {
             "created": created,
             "updated": updated,
@@ -377,34 +391,20 @@ class QueryService:
         if not validation["valid"]:
             raise ValueError(validation["error"])
 
-        names: list[str] = []
+        names: set[str] = set()
         for parameter in parameters:
             cls._validate_parameter_data(parameter)
             name = cls._canonical_parameter_name(parameter["name"])
-            if name in cls.RESERVED_PARAMETER_NAMES or name.startswith("__F2A_"):
-                raise ValueError(f"Nome de parametro reservado: {name}")
-            names.append(name)
-            default = parameter.get("default_value")
-            if default not in (None, ""):
-                try:
-                    converted = cls.convert_value(
-                        default, str(parameter.get("param_type", "string"))
-                    )
-                except (TypeError, ValueError) as exc:
-                    raise ValueError(f"Valor padrao invalido para {name}") from exc
-                rule = parameter.get("validation_rule")
-                if rule and not re.fullmatch(str(rule), str(converted)):
-                    raise ValueError(f"Valor padrao de {name} nao atende a regex")
-
-        if len(names) != len(set(names)):
-            raise ValueError("Nomes de parametros devem ser unicos")
+            if name in names:
+                raise ValueError("Nomes de parametros devem ser unicos")
+            names.add(name)
 
         detected = cls.detect_parameters(route_path, query_sql, method)
         missing = [item["name"] for item in detected if item["name"] not in names]
         if missing:
             raise ValueError("Parametros detectados sem configuracao: " + ", ".join(missing))
 
-        path_names = {item["name"] for item in cls.detect_parameters(route_path, "", method)}
+        path_names = {item["name"] for item in detected if item["source"] == "path"}
         defined_path = {
             cls._canonical_parameter_name(item["name"])
             for item in parameters
@@ -543,6 +543,7 @@ class QueryService:
         with get_db_connection() as conn:
             position = data.get("position")
             if not position:
+                conn.execute("BEGIN IMMEDIATE")
                 position = conn.execute(
                     "SELECT COALESCE(MAX(position), 0) + 1 FROM parameters WHERE query_id = ?",
                     (data["query_id"],),
@@ -597,19 +598,46 @@ class QueryService:
             return cursor.rowcount > 0
 
     @classmethod
+    def _check_parameter_name(cls, name: str) -> None:
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,127}", name):
+            raise ValueError("Nome de parametro invalido")
+        name = cls._canonical_parameter_name(name)
+        if name in cls.RESERVED_PARAMETER_NAMES or name.startswith("__F2A_"):
+            raise ValueError(f"Nome de parametro reservado: {name}")
+
+    @classmethod
     def _validate_parameter_data(cls, data: dict[str, Any]) -> None:
         if data.get("param_type", "string") not in cls.TYPES:
             raise ValueError("Tipo de parametro invalido")
         if data.get("source", "query") not in cls.SOURCES:
             raise ValueError("Origem de parametro invalida")
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", str(data["name"])):
-            raise ValueError("Nome de parametro invalido")
-        rule = data.get("validation_rule")
-        if rule:
+        cls._check_parameter_name(str(data["name"]))
+        name = cls._canonical_parameter_name(data["name"])
+        default = data.get("default_value")
+        converted = None
+        if default not in (None, ""):
             try:
-                re.compile(rule)
-            except re.error as exc:
-                raise ValueError("validation_rule nao e uma expressao regular valida") from exc
+                converted = cls.convert_value(default, data.get("param_type", "string"))
+            except ValueError as exc:
+                raise ValueError(f"Valor padrao invalido para {name}") from exc
+        rule = data.get("validation_rule")
+        if rule and not cls._matches_rule(rule, converted):
+            raise ValueError(f"Valor padrao de {name} nao atende a regex")
+
+    @staticmethod
+    def _matches_rule(rule: str, value: Any) -> bool:
+        if len(rule) > 500:
+            raise ValueError("validation_rule excede 500 caracteres")
+        try:
+            pattern = regex.compile(rule, regex.VERSION0)
+            return (
+                value is None
+                or pattern.fullmatch(str(value), timeout=RULE_TIMEOUT_SECONDS) is not None
+            )
+        except (regex.error, RecursionError, OverflowError) as exc:
+            raise ValueError("validation_rule nao e uma expressao regular valida") from exc
+        except TimeoutError as exc:
+            raise ValueError("Tempo limite de validacao da regex excedido") from exc
 
     @staticmethod
     def delete_parameter(parameter_id: int) -> bool:
@@ -623,6 +651,7 @@ class QueryService:
         if not parameter_ids or len(parameter_ids) != len(set(parameter_ids)):
             return False
         with get_db_connection() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             existing = {
                 int(row[0])
                 for row in conn.execute(
@@ -641,27 +670,27 @@ class QueryService:
 
     @classmethod
     def validate_query(cls, query_sql: str, method: str = "GET") -> dict[str, Any]:
+        method = method.upper()
+        if method not in cls.METHODS:
+            return {"valid": False, "error": "Metodo HTTP nao suportado"}
         try:
-            method = method.upper()
-            if method not in cls.METHODS:
-                return {"valid": False, "error": "Metodo HTTP nao suportado"}
-            clean = cls._strip_comments(str(query_sql)).strip()
-            statements = cls._split_statements(clean)
-            if len(statements) != 1 or not statements[0].strip():
-                return {"valid": False, "error": "Apenas uma instrucao SQL e permitida"}
-            statement = statements[0].strip()
-            if re.match(r"^SET\s+(TRANSACTION|AUTODDL|TERM)\b", statement, re.IGNORECASE):
-                return {"valid": False, "error": "Controle transacional nao e permitido"}
-            if not cls._balanced(statement):
-                return {"valid": False, "error": "Parenteses nao balanceados"}
-            scrubbed = cls._strip_literals(statement)
-            tokens = re.findall(r"\b[A-Z][A-Z_]*\b", scrubbed.upper())
+            code = _sql_code(str(query_sql)).strip().removesuffix(";").strip()
+            if not code or ";" in code or "\x00" in query_sql:
+                raise ValueError("Apenas uma instrucao SQL e permitida")
+            for match in cls._BIND.finditer(code):
+                cls._check_parameter_name(match.group(1))
+            code = cls._BIND.sub("#", code)
+            if ":" in code or "?" in code:
+                raise ValueError("Use apenas parametros nomeados no formato :NOME")
+            tokens = set(re.findall(r"[\w$]+", code.upper()))
             if "EXECUTE" in tokens and "BLOCK" in tokens:
-                return {"valid": False, "error": "EXECUTE BLOCK nao e permitido"}
+                raise ValueError("EXECUTE BLOCK nao e permitido")
             forbidden = cls.FORBIDDEN.intersection(tokens)
             if forbidden:
-                return {"valid": False, "error": f"Comando nao permitido: {sorted(forbidden)[0]}"}
-            statement_type = cls.statement_type(statement)
+                raise ValueError(f"Comando nao permitido: {sorted(forbidden)[0]}")
+            if method == "GET" and re.search(r"\bWITH\s+LOCK\b", code, re.IGNORECASE):
+                raise ValueError("WITH LOCK nao e permitido em GET")
+            statement_type = cls._statement_type(code)
             allowed = {
                 "GET": {"select"},
                 "POST": {"insert", "procedure"},
@@ -670,52 +699,31 @@ class QueryService:
                 "DELETE": {"delete", "procedure"},
             }[method]
             if statement_type not in allowed:
-                return {
-                    "valid": False,
-                    "error": f"Instrucao {statement_type or 'desconhecida'} incompatível com {method}",
-                }
+                raise ValueError(f"Instrucao SQL incompatível com {method}")
             return {"valid": True, "error": None, "statement_type": statement_type}
-        except Exception:
-            return {"valid": False, "error": "Erro ao validar SQL"}
+        except ValueError as exc:
+            return {"valid": False, "error": str(exc)}
 
     @classmethod
     def statement_type(cls, statement: str) -> str:
-        scrubbed = cls._strip_literals(cls._strip_comments(statement))
-        upper = scrubbed.upper().lstrip()
-        if re.match(r"EXECUTE\s+PROCEDURE\b", upper):
-            return "procedure"
-        if re.match(r"UPDATE\s+OR\s+INSERT\b", upper):
-            return "upsert"
-        top = cls._top_level_words(scrubbed)
-        operations = [
-            word for word in top if word in {"SELECT", "INSERT", "UPDATE", "DELETE", "MERGE"}
-        ]
-        if upper.startswith("WITH"):
-            return operations[-1].lower() if operations else ""
-        first = re.match(r"([A-Z]+)", upper)
-        return first.group(1).lower() if first else ""
+        return cls._statement_type(_sql_code(statement).strip())
 
     @staticmethod
-    def _top_level_words(sql: str) -> list[str]:
-        words: list[str] = []
-        depth = 0
-        current: list[str] = []
-        for char in sql:
-            if char == "(":
-                if depth == 0 and current:
-                    words.append("".join(current).upper())
-                    current = []
-                depth += 1
-            elif char == ")":
-                depth = max(0, depth - 1)
-            elif depth == 0 and (char.isalnum() or char == "_"):
-                current.append(char)
-            elif depth == 0 and current:
-                words.append("".join(current).upper())
-                current = []
-        if current:
-            words.append("".join(current).upper())
-        return words
+    def _statement_type(code: str) -> str:
+        top = [word for word, _ in _top_level_tokens(code)]
+        if not top or not re.match(r"[A-Za-z]", code):
+            return ""
+        if top[:2] == ["EXECUTE", "PROCEDURE"]:
+            return "procedure"
+        if top[:3] == ["UPDATE", "OR", "INSERT"]:
+            return "upsert"
+        if top[0] == "WITH":
+            # Only SELECT is allowed after a CTE. INSERT ... SELECT is still a write.
+            for word in top:
+                if word in {"SELECT", "INSERT", "UPDATE", "DELETE", "MERGE"}:
+                    return "select" if word == "SELECT" else ""
+            return ""
+        return top[0].lower()
 
     @classmethod
     def bind_parameters(
@@ -725,10 +733,14 @@ class QueryService:
         for source, values in sources.items():
             normalized: dict[str, Any] = {}
             for raw_name, value in values.items():
+                if not raw_name.isascii():
+                    raise ValueError(f"Nome de parametro invalido em {source}")
+                if isinstance(value, (dict, list)):
+                    raise ValueError(f"Parametro nao escalar em {source}")
                 name = cls._canonical_parameter_name(raw_name)
                 if name in normalized:
                     raise ValueError(
-                        f"Parametro duplicado ignorando maiusculas/minusculas em {source}: {name}"
+                        f"Parametro duplicado ignorando maiusculas/minusculas em {source}"
                     )
                 normalized[name] = value
             normalized_sources[source] = normalized
@@ -741,13 +753,12 @@ class QueryService:
             }
             for source in cls.SOURCES
         }
-        extras = {"LIMIT", "OFFSET", "ORDER_BY"}
         for source, values in normalized_sources.items():
             unknown = set(values) - allowed_by_source[source]
             if source == "query":
-                unknown -= extras
+                unknown -= cls.RESERVED_PARAMETER_NAMES
             if unknown:
-                raise ValueError(f"Campos desconhecidos em {source}: {', '.join(sorted(unknown))}")
+                raise ValueError(f"Campos desconhecidos em {source}")
 
         bound: dict[str, Any] = {}
         for definition in definitions:
@@ -757,14 +768,14 @@ class QueryService:
                 raw = values[name]
             elif definition.get("default_value") is not None:
                 raw = definition["default_value"]
-            elif definition.get("required"):
-                raise ValueError(f"Parametro obrigatorio ausente: {name}")
             else:
                 raw = None
+            if raw is None and definition.get("required"):
+                raise ValueError(f"Parametro obrigatorio ausente: {name}")
             if raw is not None:
                 raw = cls.convert_value(raw, definition["param_type"])
                 rule = definition.get("validation_rule")
-                if rule and re.fullmatch(rule, str(raw)) is None:
+                if rule and not cls._matches_rule(rule, raw):
                     raise ValueError(f"Parametro invalido: {name}")
             bound[name] = raw
         query_values = normalized_sources["query"]
@@ -776,18 +787,26 @@ class QueryService:
         return bound, options
 
     @classmethod
-    def _execution_bindings(cls, sql: str, params: dict[str, Any]) -> dict[str, Any]:
-        scrubbed = cls._strip_literals(cls._strip_comments(sql))
-        execution_params: dict[str, Any] = {}
-        for match in re.finditer(r"(?<!:):([A-Za-z_][A-Za-z0-9_]*)", scrubbed):
-            actual_name = match.group(1)
-            if actual_name in params:
-                execution_params[actual_name] = params[actual_name]
-                continue
-            canonical = cls._canonical_parameter_name(actual_name)
-            if canonical in params:
-                execution_params[actual_name] = params[canonical]
-        return execution_params
+    def _execution_bindings(cls, sql: str, params: dict[str, Any]) -> tuple[str, tuple[Any, ...]]:
+        # firebird-driver uses qmark. SQLAlchemy text() would also bind :names
+        # inside literals and comments, so only replace actual bind spans.
+        code = _sql_code(sql).rstrip()
+        values = {cls._canonical_parameter_name(key): value for key, value in params.items()}
+        parts: list[str] = []
+        args: list[Any] = []
+        index = 0
+        for match in cls._BIND.finditer(code):
+            name = cls._canonical_parameter_name(match.group(1))
+            if name not in values:
+                raise ValueError("Parametro SQL sem valor definido")
+            parts.extend((sql[index : match.start()], "?"))
+            args.append(values[name])
+            index = match.end()
+        if code.endswith(";"):
+            parts.append(sql[index : len(code) - 1])
+            index = len(code)
+        parts.append(sql[index:])
+        return "".join(parts), tuple(args)
 
     @classmethod
     def convert_value(cls, value: Any, param_type: str) -> Any:
@@ -795,13 +814,18 @@ class QueryService:
             if param_type == "string":
                 return str(value)
             if param_type == "integer":
-                if isinstance(value, bool):
+                if isinstance(value, bool) or (isinstance(value, float) and not value.is_integer()):
+                    raise ValueError
+                if isinstance(value, str) and not re.fullmatch(r"[+-]?[0-9]+", value):
                     raise ValueError
                 return int(value)
             if param_type == "float":
                 if isinstance(value, bool):
                     raise ValueError
-                return float(value)
+                number = float(value)
+                if not math.isfinite(number):
+                    raise ValueError
+                return number
             if param_type == "boolean":
                 return cls._bool(value)
             if param_type == "date":
@@ -816,50 +840,79 @@ class QueryService:
                     if isinstance(value, datetime)
                     else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
                 )
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError(f"Valor invalido para tipo {param_type}") from exc
         raise ValueError("Tipo de parametro invalido")
+
+    @staticmethod
+    def _page_number(raw: Any, default: int) -> int:
+        if raw is None:
+            return default
+        # NiceGUI number controls may supply whole numbers as floats.
+        if isinstance(raw, float) and raw.is_integer():
+            raw = int(raw)
+        if isinstance(raw, str) and re.fullmatch(r"[0-9]{1,19}", raw):
+            raw = int(raw)
+        if type(raw) is not int or not 0 <= raw <= 2**63 - 1:
+            raise ValueError("LIMIT/OFFSET invalidos")
+        return raw
 
     @classmethod
     def apply_query_options(
         cls, sql: str, params: dict[str, Any], options: dict[str, Any], max_rows: int
     ) -> tuple[str, dict[str, Any]]:
-        order_by = options.get("order_by")
-        if order_by:
-            items = [item.strip() for item in str(order_by).split(",")]
-            if not items or any(not cls._ORDER_ITEM.fullmatch(item) for item in items):
-                raise ValueError("ORDER_BY invalido")
-            top_level_words = cls._top_level_words(
-                cls._strip_literals(cls._strip_comments(sql))
-            )
-            has_top_level_order = any(
-                first == "ORDER" and second == "BY"
-                for first, second in zip(top_level_words, top_level_words[1:], strict=False)
-            )
-            if has_top_level_order:
-                raise ValueError("ORDER_BY extra nao permitido quando o SQL ja possui ordenacao")
-            sql = f"{sql.rstrip()} ORDER BY {', '.join(items)}"
-
-        raw_limit = options.get("limit")
-        try:
-            limit = min(int(raw_limit), max_rows) if raw_limit not in (None, "") else max_rows
-            offset = int(options.get("offset") or 0)
-        except (TypeError, ValueError) as exc:
-            raise ValueError("LIMIT/OFFSET invalidos") from exc
-        if limit <= 0 or offset < 0:
+        limit = min(cls._page_number(options.get("limit"), max_rows), max_rows)
+        offset = cls._page_number(options.get("offset"), 0)
+        if not limit or offset + limit > 2**63 - 1:
             raise ValueError("LIMIT/OFFSET invalidos")
-        scrubbed = cls._strip_literals(cls._strip_comments(sql))
-        pagination_words = set(cls._top_level_words(scrubbed))
-        if pagination_words.intersection({"ROWS", "FIRST", "SKIP", "OFFSET", "FETCH"}):
-            return sql, params
-        params = dict(params)
-        if offset:
-            params["__f2a_row_start"] = offset + 1
-            params["__f2a_row_end"] = offset + limit
-            sql = f"{sql.rstrip()} ROWS :__f2a_row_start TO :__f2a_row_end"
-        else:
-            params["__f2a_row_limit"] = limit
-            sql = f"{sql.rstrip()} ROWS :__f2a_row_limit"
+
+        code = _sql_code(sql).rstrip().removesuffix(";").rstrip()
+        tokens = _top_level_tokens(code)
+        words = [word for word, _ in tokens]
+        clauses = []
+        order_by = options.get("order_by")
+        if order_by is not None:
+            if not isinstance(order_by, str) or order_by.count(",") >= 255:
+                raise ValueError("ORDER_BY invalido")
+            items = [item.strip(" \t") for item in order_by.split(",")]
+            if any(not cls._ORDER_ITEM.fullmatch(item) for item in items):
+                raise ValueError("ORDER_BY invalido")
+            if any(a == "ORDER" and b == "BY" for a, b in zip(words, words[1:], strict=False)):
+                raise ValueError("ORDER_BY extra nao permitido quando o SQL ja possui ordenacao")
+            if "UNION" in words:
+                raise ValueError("ORDER_BY extra nao permitido em UNION")
+            clauses.append("ORDER BY " + ", ".join(items))
+
+        # ORDER BY precedes native ROWS/OFFSET/FETCH. Both generated clauses
+        # precede FOR UPDATE, OPTIMIZE FOR, the terminator and trailing comments.
+        insert_at = len(code)
+        native_page = False
+        for i, (word, position) in enumerate(tokens):
+            if word in {"ROWS", "OFFSET", "FETCH"}:
+                native_page = True
+                insert_at = position
+                break
+            if word in {"FIRST", "SKIP"} and i and words[i - 1] == "SELECT":
+                native_page = True
+            if words[i : i + 2] in (["FOR", "UPDATE"], ["OPTIMIZE", "FOR"]):
+                insert_at = position
+                break
+        if not native_page:
+            params = dict(params)
+            if offset:
+                params["__f2a_row_start"] = offset + 1
+                params["__f2a_row_end"] = offset + limit
+                clauses.append("ROWS :__f2a_row_start TO :__f2a_row_end")
+            else:
+                params["__f2a_row_limit"] = limit
+                clauses.append("ROWS :__f2a_row_limit")
+        if clauses:
+            prefix, suffix = sql[:insert_at], sql[insert_at:]
+            if insert_at != len(code):
+                suffix = " " + suffix
+            if not prefix[-1:].isspace():
+                prefix += " "
+            sql = prefix + " ".join(clauses) + suffix
         return sql, params
 
     @classmethod
@@ -877,6 +930,12 @@ class QueryService:
         register_dbapi_connection: Callable[[Any], None] | None = None,
         rollback: bool = False,
     ) -> QueryExecutionResult:
+        def check_cancellation() -> None:
+            if is_canceled and is_canceled():
+                raise cls.QueryExecutionCanceledError("Execucao cancelada")
+
+        check_cancellation()
+        method = method.upper()
         validation = cls.validate_query(query_sql, method)
         if not validation["valid"]:
             raise ValueError(validation["error"])
@@ -885,164 +944,190 @@ class QueryService:
         sql = query_sql
         if method == "GET":
             sql, params = cls.apply_query_options(sql, params, options or {}, max_rows)
-        params = cls._execution_bindings(sql, params)
-        connection = get_firebird_engine().connect()
-        transaction = connection.begin()
-        try:
-            if timeout_seconds:
-                cls._try_set_statement_timeout(connection, timeout_seconds)
-            if register_dbapi_connection:
-                register_dbapi_connection(cls._extract_dbapi_connection(connection))
-            if is_canceled and is_canceled():
-                raise cls.QueryExecutionCanceledError("Execucao cancelada")
-            result = connection.execute(text(sql), params)
-            rows: list[dict[str, Any]] = []
-            if result.returns_rows:
-                while len(rows) < max_rows:
-                    if is_canceled and is_canceled():
-                        raise cls.QueryExecutionCanceledError("Execucao cancelada")
-                    chunk = result.mappings().fetchmany(min(fetch_chunk_size, max_rows - len(rows)))
-                    if not chunk:
-                        break
-                    rows.extend(dict(row) for row in chunk)
-            affected = max(0, int(result.rowcount or 0))
-            if method != "GET" and statement_type != "procedure" and result.returns_rows:
+        sql, driver_params = cls._execution_bindings(sql, params)
+        with get_firebird_engine().connect() as connection:
+            check_cancellation()
+            transaction = connection.begin()
+            try:
+                raw = connection.connection.dbapi_connection
+                if connection.dialect.driver == "firebird-driver":
+                    cls._begin_firebird(connection, raw, method == "GET", timeout_seconds)
+                if register_dbapi_connection:
+                    register_dbapi_connection(raw)
+                try:
+                    check_cancellation()
+                    # Closing the cursor explicitly also covers a partial fetch at the row cap.
+                    with connection.exec_driver_sql(sql, driver_params) as result:
+                        outcome = cls._read_result(
+                            result, statement_type, max_rows, fetch_chunk_size, check_cancellation
+                        )
+                finally:
+                    # A delayed cancel must never interrupt cleanup or the next pool user.
+                    if register_dbapi_connection:
+                        register_dbapi_connection(None)
+                check_cancellation()
+            except BaseException:
+                cls._finish_transaction(connection, transaction, commit=False)
+                raise
+            cls._finish_transaction(
+                connection, transaction, commit=method != "GET" and not rollback
+            )
+            return outcome
+
+    @classmethod
+    def _read_result(
+        cls,
+        result: Any,
+        statement_type: str,
+        max_rows: int,
+        fetch_chunk_size: int,
+        check_cancellation: Callable[[], None],
+    ) -> QueryExecutionResult:
+        rows: list[dict[str, Any]] = []
+        affected = 0 if statement_type == "select" else cls._affected_rows(result, statement_type)
+        if result.returns_rows:
+            mappings = result.mappings()
+            while len(rows) < max_rows:
+                check_cancellation()
+                chunk = mappings.fetchmany(min(fetch_chunk_size, max_rows - len(rows)))
+                if not chunk:
+                    break
+                rows.extend(dict(row) for row in chunk)
+            if statement_type not in {"select", "procedure"}:
+                if affected == 0 and len(rows) == 1 and all(v is None for v in rows[0].values()):
+                    rows.clear()
                 affected = max(affected, len(rows))
-            if method == "GET" or rollback:
-                transaction.rollback()
-            else:
-                if is_canceled and is_canceled():
-                    raise cls.QueryExecutionCanceledError("Execucao cancelada")
+        return QueryExecutionResult(rows, max(0, affected), statement_type)
+
+    @staticmethod
+    def _finish_transaction(connection: Any, transaction: Any, *, commit: bool) -> None:
+        try:
+            if commit:
                 transaction.commit()
-            return QueryExecutionResult(rows, affected, statement_type)
-        except Exception:
-            if transaction.is_active:
+            else:
                 transaction.rollback()
+        except BaseException:
+            # A failed commit can leave the native transaction active even when
+            # SQLAlchemy has marked its wrapper inactive. Never recycle this attachment.
+            connection.invalidate()
             raise
-        finally:
-            connection.close()
+
+    @staticmethod
+    def _affected_rows(result: Any, statement_type: str) -> int:
+        count = int(result.rowcount or 0)
+        if count < 0 and result.returns_rows and statement_type != "procedure":
+            # Firebird 3/4 report singleton RETURNING as EXECUTE PROCEDURE,
+            # including one all-NULL record when no row was affected.
+            statement = getattr(result.cursor, "statement", None)
+            if statement is not None:
+                records = statement.info.get_info(StmtInfoCode.RECORDS)
+                count = sum(
+                    records.get(code, 0)
+                    for code in (
+                        ReqInfoCode.INSERT_COUNT,
+                        ReqInfoCode.UPDATE_COUNT,
+                        ReqInfoCode.DELETE_COUNT,
+                    )
+                )
+        return count
+
+    @staticmethod
+    def _begin_firebird(connection: Any, raw: Any, read_only: bool, seconds: int | None) -> None:
+        # SQLAlchemy begin() is logical. Never inherit a snapshot opened by a pool ping.
+        if raw.is_active():
+            raw.rollback()
+        # firebird-driver 2.1 exposes these native calls on IAttachment.
+        if seconds and connection.info.get("f2a_timeout") != seconds:
+            setter = getattr(raw._att, "set_statement_timeout", None)
+            if setter is not None and raw.info.engine_version >= 4:
+                setter(max(1, int(seconds * 1000)))
+            connection.info["f2a_timeout"] = seconds
+        raw.begin(
+            tpb(
+                Isolation.SNAPSHOT,
+                lock_timeout=min(5, max(1, int(seconds or 5))),
+                access_mode=TraAccessMode.READ if read_only else TraAccessMode.WRITE,
+            )
+        )
 
     @staticmethod
     def request_cancel(dbapi_connection: Any) -> None:
         if dbapi_connection is None:
             return
-        for name in ("cancel_operation", "cancel"):
-            method = getattr(dbapi_connection, name, None)
-            if callable(method):
-                try:
-                    method()
-                except Exception as exc:
-                    logger.debug(
-                        "Driver nao aceitou cancelamento error_type=%s",
-                        type(exc).__name__,
-                    )
-                return
-
-    @staticmethod
-    def _extract_dbapi_connection(connection: Any) -> Any:
         try:
-            proxy = connection.connection
-            return getattr(proxy, "dbapi_connection", None) or getattr(proxy, "connection", None)
-        except Exception:
-            return None
-
-    @staticmethod
-    def _try_set_statement_timeout(connection: Any, seconds: int) -> None:
-        try:
-            raw = QueryService._extract_dbapi_connection(connection)
-            if raw is not None and hasattr(raw, "statement_timeout"):
-                raw.statement_timeout = seconds
+            attachment = getattr(dbapi_connection, "_att", None)
+            if attachment is not None:
+                attachment.cancel_operation(CancelType.RAISE)
+            elif callable(getattr(dbapi_connection, "cancel", None)):
+                dbapi_connection.cancel()
         except Exception as exc:
             logger.debug(
-                "Driver nao aceitou statement timeout error_type=%s",
+                "Driver nao aceitou cancelamento error_type=%s",
                 type(exc).__name__,
             )
 
-    @staticmethod
-    def _strip_comments(sql: str) -> str:
-        output: list[str] = []
-        quoted = False
-        index = 0
-        while index < len(sql):
-            char = sql[index]
-            if char == "'":
-                output.append(char)
-                if quoted and index + 1 < len(sql) and sql[index + 1] == "'":
-                    output.append("'")
-                    index += 2
-                    continue
-                quoted = not quoted
-                index += 1
-                continue
-            if not quoted and sql.startswith("--", index):
-                newline = sql.find("\n", index + 2)
-                index = len(sql) if newline < 0 else newline
-                output.append(" ")
-                continue
-            if not quoted and sql.startswith("/*", index):
-                closing = sql.find("*/", index + 2)
-                index = len(sql) if closing < 0 else closing + 2
-                output.append(" ")
-                continue
-            output.append(char)
-            index += 1
-        return "".join(output)
 
-    @staticmethod
-    def _strip_literals(sql: str) -> str:
-        output: list[str] = []
-        i = 0
-        while i < len(sql):
-            if sql[i] == "'":
-                output.append("''")
-                i += 1
-                while i < len(sql):
-                    if sql[i] == "'" and i + 1 < len(sql) and sql[i + 1] == "'":
-                        i += 2
-                    elif sql[i] == "'":
-                        i += 1
+_SQL_DELIMITER = re.compile(r"""(?<![\w$])[qQ]'|['"]|--[^\r\n]*|/\*""")
+_BLOCK_BOUNDARY = re.compile(r"/\*|\*/")
+_Q_END = {"(": ")", "[": "]", "{": "}", "<": ">"}
+
+
+def _sql_code(sql: str, *, draft: bool = False) -> str:
+    """Mask comments and quoted regions without changing offsets into the original SQL."""
+    parts: list[str] = []
+    index = 0
+    while match := _SQL_DELIMITER.search(sql, index):
+        parts.append(sql[index : match.start()])
+        delimiter = match.group()
+        end = match.end()
+        mask = " "
+        if delimiter == "/*":
+            depth = 1
+            for boundary in _BLOCK_BOUNDARY.finditer(sql, end):
+                depth += 1 if boundary.group() == "/*" else -1
+                if not depth:
+                    end = boundary.end()
+                    break
+            else:
+                end = -1
+        elif not delimiter.startswith("--"):
+            mask = "#"
+            if delimiter in ("q'", "Q'"):
+                opening = sql[end : end + 1]
+                closing = _Q_END.get(opening, opening) + "'"
+                end = sql.find(closing, end + 1)
+                if end != -1:
+                    end += len(closing)
+            else:
+                while (end := sql.find(delimiter, end)) != -1:
+                    end += 1
+                    if not sql.startswith(delimiter, end):
                         break
-                    else:
-                        i += 1
-            else:
-                output.append(sql[i])
-                i += 1
-        return "".join(output)
+                    end += 1
+        if end == -1:
+            if not draft:
+                raise ValueError("Aspas ou comentario SQL nao finalizado")
+            end = len(sql)
+        parts.append(mask * (end - match.start()))
+        index = end
+    parts.append(sql[index:])
+    return "".join(parts)
 
-    @staticmethod
-    def _split_statements(sql: str) -> list[str]:
-        statements: list[str] = []
-        current: list[str] = []
-        quoted = False
-        i = 0
-        while i < len(sql):
-            char = sql[i]
-            if char == "'":
-                current.append(char)
-                if quoted and i + 1 < len(sql) and sql[i + 1] == "'":
-                    current.append("'")
-                    i += 2
-                    continue
-                quoted = not quoted
-            elif char == ";" and not quoted:
-                if "".join(current).strip():
-                    statements.append("".join(current))
-                current = []
-            else:
-                current.append(char)
-            i += 1
-        if "".join(current).strip():
-            statements.append("".join(current))
-        return statements
 
-    @staticmethod
-    def _balanced(sql: str) -> bool:
-        depth = 0
-        for char in QueryService._strip_literals(sql):
-            if char == "(":
-                depth += 1
-            elif char == ")":
-                depth -= 1
-                if depth < 0:
-                    return False
-        return depth == 0
+def _top_level_tokens(code: str) -> list[tuple[str, int]]:
+    """Return top-level tokens and insertion offsets, ignoring subqueries and bind names."""
+    tokens = []
+    depth = 0
+    for match in re.finditer(r"[()]|:[\w$]+|[\w$]+|#+", code):
+        word = match.group()
+        if word == "(":
+            depth += 1
+        elif word == ")":
+            depth -= 1
+            if depth < 0:
+                raise ValueError("Parenteses nao balanceados")
+        elif not depth:
+            tokens.append((word.upper(), match.start()))
+    if depth:
+        raise ValueError("Parenteses nao balanceados")
+    return tokens

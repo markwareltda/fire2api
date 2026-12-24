@@ -12,7 +12,6 @@ from nicegui import app as nicegui_app
 from nicegui import ui
 
 from .core.access_key_service import AccessKeyService
-from .core.audit import record_admin_audit
 from .core.auth_service import AuthService
 from .core.execution_service import execution_service
 from .core.migrations import current_revision
@@ -40,6 +39,7 @@ from .ui_components import (
     method_badge,
     notify,
     page_header,
+    record_ui_audit,
     status_badge,
 )
 from .ui_editor import route_editor
@@ -61,21 +61,24 @@ def install_ui(fastapi_app: FastAPI) -> None:
     settings = get_settings()
 
     def signature(expiry: int) -> str:
+        session_id = nicegui_app.storage.browser["id"]
         digest = hmac.new(
             settings.admin_api_key.encode(),
-            f"fire2api-admin:{expiry}".encode(),
+            f"fire2api-admin:{session_id}:{expiry}".encode(),
             hashlib.sha256,
         ).hexdigest()
         return f"{expiry}.{digest}"
 
     def authenticated() -> bool:
         marker = str(nicegui_app.storage.user.get("admin_marker", ""))
+        if not marker.isascii():
+            return False
         try:
             expiry_text, _digest = marker.split(".", 1)
             expiry = int(expiry_text)
         except (ValueError, TypeError):
             return False
-        return expiry >= int(time.time()) and hmac.compare_digest(signature(expiry), marker)
+        return expiry > time.time() and hmac.compare_digest(signature(expiry), marker)
 
     def remote_address() -> str:
         try:
@@ -84,14 +87,9 @@ def install_ui(fastapi_app: FastAPI) -> None:
         except (AttributeError, RuntimeError):
             return "unknown"
 
-    def audit_login_failure(remote: str) -> None:
+    def audit_login_failure() -> None:
         try:
-            record_admin_audit(
-                "auth.failure",
-                "admin_ui",
-                outcome="failure",
-                remote_addr_hash="sha256:" + hashlib.sha256(remote.encode()).hexdigest(),
-            )
+            record_ui_audit("auth.failure", "admin_ui", outcome="failure")
         except Exception as exc:
             logger.warning(
                 "Falha ao registrar auditoria de autenticacao da UI error_type=%s",
@@ -129,6 +127,8 @@ def install_ui(fastapi_app: FastAPI) -> None:
 
                 def submit() -> None:
                     error.set_text("")
+                    token = key.value
+                    key.set_value("")
                     remote = remote_address()
                     retry_after = auth_rate_limiter.retry_after("admin_ui", remote)
                     if retry_after:
@@ -138,9 +138,9 @@ def install_ui(fastapi_app: FastAPI) -> None:
                         return
                     login_button.disable()
                     login_button.props("loading")
-                    if not AuthService.validate_admin_token(key.value):
+                    if not AuthService.validate_admin_token(token):
                         retry_after = auth_rate_limiter.register_failure("admin_ui", remote)
-                        audit_login_failure(remote)
+                        audit_login_failure()
                         error.set_text("A chave administrativa é inválida.")
                         login_button.enable()
                         if retry_after:
@@ -174,6 +174,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
             login_page()
             return
 
+        page_marker = nicegui_app.storage.user["admin_marker"]
         section = "dashboard"
 
         def logout() -> None:
@@ -181,10 +182,10 @@ def install_ui(fastapi_app: FastAPI) -> None:
             ui.navigate.to("/")
 
         def authorized() -> bool:
-            if authenticated():
+            if authenticated() and page_marker == nicegui_app.storage.user["admin_marker"]:
                 return True
             notify("Sua sessão expirou. Entre novamente.", type="warning")
-            logout()
+            ui.navigate.to("/")
             return False
 
         def navigate(target: str) -> None:
@@ -216,8 +217,12 @@ def install_ui(fastapi_app: FastAPI) -> None:
                     button("Sair", logout, "log-out", kind="quiet", classes="-mr-2").mark("logout")
 
         def dashboard_page() -> None:
-            queries = QueryService.get_all_queries()
-            keys = AccessKeyService.list_keys()
+            queries = QueryService.get_all_queries(summary_only=True)
+            if not authorized():
+                return
+            active_keys = AccessKeyService.count_active_keys()
+            if not authorized():
+                return
             recent = execution_service.list_executions("admin", is_admin=True, limit=20)
             page_header(
                 "Dashboard",
@@ -229,7 +234,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
             metrics = [
                 ("Rotas cadastradas", len(queries), "route"),
                 ("Rotas ativas", sum(q["is_active"] for q in queries), "circle-check"),
-                ("Access Keys ativas", sum(k["is_active"] for k in keys), "key-round"),
+                ("Access Keys ativas", active_keys, "key-round"),
                 ("Execuções (até 20)", len(recent), "activity"),
             ]
             with ui.element("div").classes(PANEL + " grid grid-cols-2 lg:grid-cols-4 mb-6"):
@@ -305,7 +310,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                 term = (search.value or "").strip().casefold()
                 items = [
                     item
-                    for item in QueryService.get_all_queries()
+                    for item in QueryService.get_all_queries(summary_only=True)
                     if any(
                         term in str(item[field]).casefold()
                         for field in ("route_path", "method", "description", "tags")
@@ -405,12 +410,12 @@ def install_ui(fastapi_app: FastAPI) -> None:
                     try:
                         if key is None:
                             created = AccessKeyService.create_key(description=description.value)
-                            record_admin_audit("access_key.create", "access_key", created["id"])
+                            record_ui_audit("access_key.create", "access_key", created["id"])
                         else:
                             AccessKeyService.update_key(
                                 key["id"], description=description.value, is_active=active.value
                             )
-                            record_admin_audit("access_key.update", "access_key", key["id"])
+                            record_ui_audit("access_key.update", "access_key", key["id"])
                     except Exception as exc:
                         logger.warning("Falha ao salvar chave error_type=%s", type(exc).__name__)
                         submit.enable()
@@ -461,7 +466,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                         description=key["description"],
                         is_active=not key["is_active"],
                     )
-                    record_admin_audit("access_key.update", "access_key", key["id"])
+                    record_ui_audit("access_key.update", "access_key", key["id"])
                     notify(
                         "Access Key desativada" if key["is_active"] else "Access Key ativada",
                         type="positive",
@@ -481,7 +486,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
             def remove(key_id: int) -> None:
                 if authorized():
                     AccessKeyService.delete_key(key_id)
-                    record_admin_audit("access_key.delete", "access_key", key_id)
+                    record_ui_audit("access_key.delete", "access_key", key_id)
                     notify("Access Key excluída", type="positive")
                     main_content.refresh()
 
@@ -549,7 +554,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
                     execution_id, owner_hash="admin-ui", is_admin=True
                 )
                 if result["ok"]:
-                    record_admin_audit("execution.cancel", "execution", execution_id)
+                    record_ui_audit("execution.cancel", "execution", execution_id)
                     notify("Cancelamento solicitado", type="positive")
                 else:
                     notify("Execução não encontrada ou finalizada", type="warning")
@@ -661,7 +666,7 @@ def install_ui(fastapi_app: FastAPI) -> None:
         fastapi_app,
         storage_secret=storage_secret,
         title=settings.api_title,
-        favicon=Path("app/assets/fire2api-logo.svg"),
+        favicon=Path(__file__).parent / "assets" / "fire2api-logo.svg",
         language="pt-BR",
         dark=True,
         tailwind=True,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import lru_cache
@@ -10,7 +11,10 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import URL, Engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from .settings import get_settings
+from .settings import Settings, get_settings
+
+_pool_lock = threading.Lock()
+_firebird_engine: Engine | None = None
 
 
 def _sqlite_url(path: Path) -> str:
@@ -52,11 +56,11 @@ def get_db_connection() -> Iterator[sqlite3.Connection]:
         timeout=settings.sqlite_busy_timeout_ms / 1000,
         check_same_thread=False,
     )
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys=ON")
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute(f"PRAGMA busy_timeout={settings.sqlite_busy_timeout_ms}")
     try:
+        conn.row_factory = sqlite3.Row
+        conn.execute(f"PRAGMA busy_timeout={settings.sqlite_busy_timeout_ms}")
+        conn.execute("PRAGMA foreign_keys=ON")
+        conn.execute("PRAGMA journal_mode=WAL")
         yield conn
     except Exception:
         conn.rollback()
@@ -65,9 +69,16 @@ def get_db_connection() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
-@lru_cache
 def get_firebird_engine() -> Engine:
-    settings = get_settings()
+    global _firebird_engine
+    # Concurrent cache misses must not construct independent connection pools.
+    with _pool_lock:
+        if _firebird_engine is None:
+            _firebird_engine = create_firebird_engine(get_settings())
+        return _firebird_engine
+
+
+def create_firebird_engine(settings: Settings) -> Engine:
     if not settings.firebird_configured:
         raise RuntimeError("Conexao Firebird nao configurada")
     url = URL.create(
@@ -83,6 +94,7 @@ def get_firebird_engine() -> Engine:
         url,
         pool_size=settings.firebird_pool_size,
         max_overflow=settings.firebird_max_overflow,
+        pool_timeout=2,
         pool_pre_ping=True,
         echo=False,
         hide_parameters=True,
@@ -95,12 +107,21 @@ def get_firebird_engine() -> Engine:
         else:
             dbapi_connection.close()
 
+    def ping(dbapi_connection) -> bool:
+        # The default SELECT-based ping opens an implicit SNAPSHOT transaction.
+        dbapi_connection.ping()
+        return True
+
+    engine.dialect.do_ping = ping  # type: ignore[method-assign]
     engine.dialect.do_terminate = safe_terminate  # type: ignore[method-assign]
     return engine
 
 
 def dispose_engines() -> None:
+    global _firebird_engine
     if get_metastore_engine.cache_info().currsize:
         get_metastore_engine().dispose()
-    if get_firebird_engine.cache_info().currsize:
-        get_firebird_engine().dispose()
+    with _pool_lock:
+        engine, _firebird_engine = _firebird_engine, None
+    if engine is not None:
+        engine.dispose()

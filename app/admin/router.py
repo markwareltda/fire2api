@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import sqlite3
@@ -62,9 +63,7 @@ def validate_query(payload: QueryValidateSchema):
 
 @router.get("/query")
 def list_queries():
-    rows = QueryService.get_all_queries()
-    for row in rows:
-        row.pop("query_sql", None)
+    rows = QueryService.get_all_queries(include_sql=False)
     return success_response(rows, "Queries obtidas com sucesso", {"count": len(rows)})
 
 
@@ -123,7 +122,7 @@ def delete_query(query_id: int, request: Request):
 
 @router.post("/query/{query_id}/test")
 async def test_query(query_id: int, payload: QueryTestSchema, request: Request):
-    query = QueryService.get_query_by_id(query_id)
+    query = await asyncio.to_thread(QueryService.get_query_by_id, query_id)
     if query is None:
         raise HTTPException(404, "Query nao encontrada")
     try:
@@ -138,6 +137,11 @@ async def test_query(query_id: int, payload: QueryTestSchema, request: Request):
                 options,
                 execution_service.settings.query_max_rows_hard,
             )
+        elif any(value is not None for value in options.values()):
+            raise ValueError("LIMIT, OFFSET e ORDER_BY sao exclusivos de GET")
+    except ValueError as exc:
+        return error_json_response(422, "Parametros invalidos", [{"detail": str(exc)}])
+    try:
         execution_id, result = await execution_service.execute(
             owner_hash=request.state.owner_hash,
             route_type="admin_test",
@@ -149,14 +153,12 @@ async def test_query(query_id: int, payload: QueryTestSchema, request: Request):
             request=request,
             rollback=True,
         )
-        _audit(request, "query.test", "query", query_id)
+        await asyncio.to_thread(_audit, request, "query.test", "query", query_id)
         return success_response(
             {"rows": result.rows, "affected_rows": result.affected_rows, "rolled_back": True},
             "Teste executado com rollback",
             {"execution_id": execution_id},
         )
-    except ValueError as exc:
-        return error_json_response(422, "Parametros invalidos", [{"detail": str(exc)}])
     except Exception as exc:
         logger.error(
             "Teste de query falhou query_id=%s error_type=%s",
@@ -168,9 +170,10 @@ async def test_query(query_id: int, payload: QueryTestSchema, request: Request):
 
 @router.get("/query/{query_id}/parameter")
 def list_parameters(query_id: int):
-    if QueryService.get_query_by_id(query_id) is None:
+    query = QueryService.get_query_by_id(query_id)
+    if query is None:
         raise HTTPException(404, "Query nao encontrada")
-    rows = QueryService.get_query_parameters(query_id)
+    rows = query["parameters"]
     return success_response(
         rows, "Parametros obtidos com sucesso", {"count": len(rows), "query_id": query_id}
     )

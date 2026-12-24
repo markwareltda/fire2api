@@ -6,8 +6,12 @@ services:
     restart: unless-stopped
     env_file:
       - stack.env
+    environment:
+      # Inside the container Docker forwards traffic to its network interface.
+      HOST: "0.0.0.0"
+      PORT: "${PORT:-8000}"
     ports:
-      - "${PORT:-8000}:${PORT:-8000}"
+      - "${HOST:-127.0.0.1}:${PORT:-8000}:${PORT:-8000}"
     volumes:
       - fire2api-data:/app/data
     security_opt:

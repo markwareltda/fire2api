@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any, Literal
 
 from nicegui import ui
+
+from .core.audit import record_admin_audit
 
 PAGE = "w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
 PANEL = "w-full min-w-0 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#111827]"
@@ -26,6 +30,23 @@ STATUS = {
     "canceled": ("Cancelada", "slate"),
     "timeout": ("Tempo esgotado", "amber"),
 }
+
+
+def record_ui_audit(
+    action: str, resource: str, resource_id: object | None = None, *, outcome: str = "success"
+) -> None:
+    """Correlate WebSocket actions with the initial page request, without storing its data."""
+    request = ui.context.client.request
+    remote = request.client.host if request and request.client else "unknown"
+    request_id = getattr(request.state, "request_id", None) if request else None
+    record_admin_audit(
+        action,
+        resource,
+        resource_id,
+        request_id=request_id or uuid.uuid4().hex,
+        remote_addr_hash="sha256:" + hashlib.sha256(remote.encode()).hexdigest(),
+        outcome=outcome,
+    )
 
 
 def install_theme() -> None:
