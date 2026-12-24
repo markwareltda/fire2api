@@ -75,7 +75,7 @@
         "name": "Posso expor a instância direto na internet?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Não é recomendado. Mantenha o serviço em rede privada e use uma borda HTTPS configurada quando o acesso externo for necessário."
+          "text": "Não. Mantenha o serviço em rede privada e configure um proxy HTTPS para acesso externo."
         }
       },
       {
@@ -89,128 +89,136 @@
     ]
   }
 ]</script>
+  <link rel="stylesheet" href="./assets/landing.css">
+  <script src="./assets/landing.js" defer></script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Ir para o conteúdo</a>
 <header class="topbar">
   <div class="wrap bar">
-    <a href="./" class="brand"><img src="./assets/fire2api-logo.svg" width="28" height="28" alt="">Fire2API <small>by Markware</small></a>
-    <nav class="desktop" aria-label="Principal"><a href="#produto">Produto</a><a href="#como-funciona">Como funciona</a><a href="#recursos">Recursos</a><a href="#seguranca">Segurança</a><a href="#faq">FAQ</a></nav>
-    <div class="tools"><a href="./conteudo/">Conteúdo</a><a href="./docs/">Docs</a><a class="language" lang="en" hreflang="en" aria-label="English" href="./en/">PT</a><a href="https://github.com/markwareltda/fire2api" class="button small">Começar no GitHub</a></div>
+    <a href="./" class="brand"><img src="./assets/fire2api-logo.svg" width="36" height="36" alt="">Fire2API</a>
+    <nav class="desktop" aria-label="Principal">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="./conteudo/">Guias</a>
+      <a href="./docs/">Documentação</a>
+    </nav>
+    <div class="tools">
+      <a class="language" lang="en" hreflang="en" aria-label="English" href="./en/"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/></svg>EN</a>
+      <a href="https://github.com/markwareltda/fire2api" class="button small"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><path fill="currentColor" stroke="none" d="M12 .7C5.6.7.5 5.9.5 12.3a11.6 11.6 0 0 0 7.9 11c.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.2 11.2 0 0 1 5.8 0C17.2 5.2 18.2 5.5 18.2 5.5c.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.1v3.2c0 .3.2.7.8.6a11.5 11.5 0 0 0-3.8-22.6Z"/></svg>GitHub</a>
+    </div>
     <a class="menu" href="#navigation" aria-label="Abrir menu"><span></span></a>
     <nav id="navigation" aria-label="Menu">
       <a href="#main" class="close" aria-label="Fechar menu">×</a>
-      <a href="#produto">Produto</a><a href="#como-funciona">Como funciona</a><a href="#recursos">Recursos</a><a href="#seguranca">Segurança</a><a href="#faq">FAQ</a><a href="./conteudo/">Conteúdo</a><a href="./docs/">Docs</a><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a>
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#seguranca">Segurança</a>
+      <a href="./conteudo/">Guias</a>
+      <a href="./docs/">Documentação</a>
+      <a href="#faq">FAQ</a><a href="https://github.com/markwareltda/fire2api" class="button"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><path fill="currentColor" stroke="none" d="M12 .7C5.6.7.5 5.9.5 12.3a11.6 11.6 0 0 0 7.9 11c.6.1.8-.3.8-.6v-2.2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11.2 11.2 0 0 1 5.8 0C17.2 5.2 18.2 5.5 18.2 5.5c.6 1.6.2 2.8.1 3.1.7.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.1v3.2c0 .3.2.7.8.6a11.5 11.5 0 0 0-3.8-22.6Z"/></svg>GitHub</a>
     </nav>
   </div>
 </header>
 <main id="main">
-<section id="produto" class="wrap hero">
-  <div>
-    <h1>Transforme consultas do Firebird em APIs prontas para integrar</h1>
-    <p class="lead">A Fire2API publica consultas e comandos aprovados como endpoints autenticados, na sua infraestrutura. Sem construir um backend novo para cada integração.</p>
-    <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="#como-funciona" class="button outline">Ver como funciona</a></div>
-    <p class="caption">Código aberto. Roda na sua infraestrutura. Sem cadastro.</p>
-  </div>
-  <div class="pipeline">
-    <div class="pipe-title">Nova rota<code>GET</code></div>
-    <div class="stage">
-      <p>Consulta</p>
-      <code><span><b>SELECT</b> ID, STATUS, TOTAL</span>
-        <span style="--n:1"><b>FROM</b> PEDIDOS</span>
-        <span style="--n:2"><b>WHERE</b> ID = <em>:ID</em></span></code>
+  <section id="produto" class="opening">
+    <div class="wrap spread">
+      <div class="pitch">
+        <a class="license" href="https://github.com/markwareltda/fire2api/blob/main/LICENSE"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M6 7.5v9m12-9C18 16 6 10 6 16"/></svg>Open source <span></span> Apache 2.0</a>
+        <h1>Do Firebird à API<br>em poucos cliques.</h1>
+        <p>Publique consultas SQL como endpoints REST autenticados, com documentação automática e controle de acesso na sua infraestrutura.</p>
+        <div class="start"><a href="https://github.com/markwareltda/fire2api#quick-start" class="button">Começar agora<svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#arrow-right"/></svg></a><a href="#como-funciona" class="button outline"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#code-xml"/></svg>Ver exemplo</a></div>
+      </div>
+      <div class="diagram" aria-hidden="true">
+        <img src="./assets/bridge.svg" alt="" width="720" height="570" fetchpriority="high">
+        <div class="api-label"><b>GET</b> /api/pedidos/42 <span>200 OK</span></div>
+      </div>
     </div>
-    <div class="stage">
-      <p>Endpoint</p>
-      <code class="endpoint"><span style="--n:3"><b>GET</b> /api/pedidos/{ID}</span><small>f2a_9k2m••••</small></code>
-    </div>
-    <div class="stage">
-      <p>Resposta</p>
-      <code class="response">
-        <span style="--n:5"><em>200 OK</em></span>
-        <span style="--n:6">{</span>
-        <span style="--n:7">"id": <em>14</em>,</span>
-        <span style="--n:8">"status": <em>"aberto"</em>,</span>
-        <span style="--n:9">"total": <em>320.50</em></span>
-        <span style="--n:10">}</span>
-      </code>
+  </section>
+  <div id="casos-de-uso" class="integrations">
+    <div class="wrap">
+      <p>Guias de integração</p>
+      <div>
+        <a href="./conteudo/firebird-power-bi/"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><rect x="13" y="2" width="7" height="20" rx="1.5" fill="currentColor" opacity=".45"/><rect x="8" y="7" width="7" height="15" rx="1.5" fill="currentColor" opacity=".75"/><rect x="3" y="12" width="7" height="10" rx="1.5" fill="currentColor"/></svg>Power BI</a>
+        <a href="./conteudo/firebird-n8n/"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><circle cx="3" cy="13" r="2"/><circle cx="11" cy="13" r="2"/><circle cx="21" cy="6" r="2"/><circle cx="21" cy="18" r="2"/><path d="M5 13h4m4 0c4 0 2-7 6-7m-6 7c4 0 2 5 6 5"/></svg>n8n</a>
+        <a href="./conteudo/firebird-metabase/"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><circle cx="3" cy="3" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="3" cy="7.5" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="3" cy="12" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="3" cy="16.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="3" cy="21" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="7.5" cy="3" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="7.5" cy="7.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="7.5" cy="12" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="7.5" cy="16.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="7.5" cy="21" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="12" cy="3" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="12" cy="7.5" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="12" cy="16.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="12" cy="21" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="16.5" cy="3" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="16.5" cy="7.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="16.5" cy="12" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="16.5" cy="16.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="16.5" cy="21" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="21" cy="3" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="21" cy="7.5" r="1.6" fill="currentColor" stroke="none" opacity=".32"/><circle cx="21" cy="12" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="21" cy="16.5" r="1.6" fill="currentColor" stroke="none" opacity="1"/><circle cx="21" cy="21" r="1.6" fill="currentColor" stroke="none" opacity="1"/></svg>Metabase</a>
+        <a href="./conteudo/firebird-tableau/"><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><path d="M12 8v8m-4-4h8M3 9v6m-3-3h6m15-3v6m-3-3h6M12 0v6M9 3h6m-3 15v6m-3-3h6M5 3v4M3 5h4m12-2v4m-2-2h4M5 17v4m-2-2h4m12-2v4m-2-2h4"/></svg>Tableau</a>
+      </div>
     </div>
   </div>
-</section>
-<section id="como-funciona" class="band tint">
-  <div class="wrap split">
-    <div class="intro"><h2>Do banco ao endpoint em três etapas</h2><p>Uma instância atende todas as integrações. O fluxo é o mesmo para cada uma delas.</p></div>
-    <ol class="steps">
-      <li><h3>Suba a instância</h3><p>Execute a Fire2API na sua infraestrutura e conecte ao Firebird com uma conta de acesso limitado.</p></li>
-      <li><h3>Cadastre a consulta</h3><p>Escolha a consulta, o método, o caminho e os parâmetros no painel. Teste o comportamento antes de publicar.</p></li>
-      <li><h3>Publique o endpoint</h3><p>Crie a chave do consumidor e conecte o sistema de destino, com a documentação gerada.</p></li>
-    </ol>
-  </div>
-</section>
-<section id="recursos" class="band wrap">
-  <div class="intro"><h2>O que a Fire2API controla</h2><p>Cada endpoint publicado herda as mesmas regras de validação, acesso e auditoria.</p></div>
-  <div class="features">
-      <div><h3>Somente o que foi aprovado</h3><p>Cada rota nasce de uma consulta aprovada, com caminho, método e finalidade definidos.</p></div>
-      <div><h3>Entradas explícitas</h3><p>Parâmetros de caminho, consulta e corpo com tipos e regras validados antes da execução.</p></div>
-      <div><h3>Chaves por consumidor</h3><p>Cada sistema usa a própria chave, revogável, sem receber a credencial do banco.</p></div>
-      <div><h3>Histórico de execuções</h3><p>Status e identificadores de cada chamada, reunidos para diagnóstico rápido.</p></div>
-      <div><h3>Escrita com rollback</h3><p>Testes administrativos de escrita executam e são revertidos antes de a rota ser publicada.</p></div>
-      <div><h3>Limites e cancelamento</h3><p>Timeout, cancelamento e proteção contra repetição contêm chamadas problemáticas.</p></div>
-  </div>
-</section>
-<section id="casos-de-uso" class="band tint">
-  <div class="wrap">
-    <div class="intro"><h2>Feita para quem mantém o Firebird em produção</h2><p>O mesmo padrão de publicação e acesso, independentemente do destino dos dados.</p></div>
-    <div class="cases">
-      <div><h3>BI e relatórios</h3><p>Alimente painéis com os recortes necessários, sem abrir o banco para cada ferramenta.</p></div>
-      <div><h3>Automações</h3><p>Conecte orquestradores e rotinas operacionais por HTTP, com entradas previsíveis.</p></div>
-      <div><h3>ERPs legados</h3><p>Crie uma fronteira de integração sem trocar o sistema central.</p></div>
-      <div><h3>Software houses</h3><p>Padronize publicação, acesso e diagnóstico entre projetos e clientes.</p></div>
+  <section class="wrap block" id="como-funciona">
+    <h2>Da consulta à resposta</h2>
+    <p class="sub">Veja como consultar um pedido pelo ID neste exemplo com dados fictícios.</p>
+    <div class="walkthrough">
+      <div class="switches">
+        <a href="#step-1"><strong>Cadastre o SQL</strong><span>Defina o parâmetro ID como inteiro. O driver envia o valor separado da consulta.</span></a>
+        <a href="#step-2"><strong>Chame a rota</strong><span>O consumidor usa uma Access Key e informa o ID do pedido no caminho.</span></a>
+        <a href="#step-3"><strong>Receba o JSON</strong><span>A resposta inclui as linhas, a contagem e o identificador da execução.</span></a>
+      </div>
+      <div class="codebox">
+        <div id="step-1">
+          <div class="file"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#database"/></svg>pedidos.sql
+            <button type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg>Copiar</button>
+          </div>
+          <pre tabindex="0"><code><b>SELECT</b> ID, STATUS, TOTAL
+<b>FROM</b> PEDIDOS
+<b>WHERE</b> ID = <i>:ID</i></code></pre>
+        </div>
+        <div id="step-2">
+          <div class="file"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#network"/></svg>request.sh
+            <button type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg>Copiar</button>
+          </div>
+          <pre tabindex="0"><code><b>curl</b> <i>"http://127.0.0.1:8000/api/pedidos/42"</i> \
+  -H <i>"Authorization: Bearer $ACCESS_KEY"</i></code></pre>
+        </div>
+        <div id="step-3">
+          <div class="file"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#code-xml"/></svg>response.json
+            <button type="button" hidden><svg aria-hidden="true" viewBox="0 0 24 24" class="glyph"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3V15H5"/></svg>Copiar</button>
+          </div>
+          <pre tabindex="0"><code>{
+  <b>"success"</b>: <i>true</i>,
+  <b>"message"</b>: "Consulta executada com sucesso",
+  <b>"data"</b>: [
+    { "id": <i>42</i>, "status": "aberto", "total": <i>320.5</i> }
+  ],
+  <b>"meta"</b>: {
+    "count": <i>1</i>,
+    "execution_id": "0a73794e9c974d29ac0d250c7a376ef0"
+  }
+}</code></pre>
+        </div>
+      </div>
     </div>
-  </div>
-</section>
-<section id="seguranca" class="band wrap split">
-  <div class="intro"><h2>Segurança por fronteira, não por senha</h2><p>A Fire2API adiciona controles ao fluxo. A responsabilidade pela rede e pelo menor privilégio continua com quem opera.</p></div>
-  <div>
-    <div class="security">
-      <div><h3>Credenciais separadas</h3><p>Administração e consumo usam acessos diferentes, revogáveis sem expor a senha do banco.</p></div>
-      <div><h3>Consultas delimitadas</h3><p>A rota só executa comandos compatíveis com o método. O que está fora da política é bloqueado.</p></div>
-      <div><h3>Execução controlada</h3><p>Transações explícitas, timeouts e cancelamento reduzem o impacto de chamadas problemáticas.</p></div>
-      <div><h3>Exposição consciente</h3><p>Para acesso externo, a instância fica atrás de uma borda HTTPS configurada por você.</p></div>
+  </section>
+  <section id="recursos" class="mist">
+    <div class="wrap block">
+      <h2>O que você controla no painel</h2>
+      <div class="capabilities">
+        <div><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#route"/></svg><h3>Uma rota para cada operação</h3><p>Configure GET, POST, PUT, PATCH e DELETE no painel. Use o mesmo caminho para métodos diferentes.</p></div>
+        <div><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#code-xml"/></svg><h3>Parâmetros tipados</h3><p>O editor identifica os parâmetros do SQL e do caminho. Você escolhe o tipo, a origem e as regras de validação.</p></div>
+        <div><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#file-check-corner"/></svg><h3>Documentação automática</h3><p>As rotas ativas aparecem no Swagger com os tipos e campos obrigatórios.</p></div>
+        <div id="seguranca"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#key-round"/></svg><h3>Chaves por consumidor</h3><p>Emita uma chave para cada sistema. Revogue um acesso sem trocar as credenciais do Firebird.</p></div>
+        <div><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#clipboard-check"/></svg><h3>Testes com rollback</h3><p>Confira os registros afetados antes de publicar. O teste administrativo reverte a transação de escrita.</p></div>
+        <div><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#server-cog"/></svg><h3>Controle de execução</h3><p>Acompanhe chamadas no histórico, limite a concorrência e solicite o cancelamento de consultas demoradas.</p></div>
+      </div>
+      <p class="advice"><svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#shield-check"/></svg><span>Use uma conta Firebird com as permissões mínimas. Para acesso externo, mantenha a instância atrás de um proxy HTTPS. <a href="https://github.com/markwareltda/fire2api#production-and-internet-warning">Configurar o proxy</a></span></p>
     </div>
-    <p class="note">A segurança final também depende da rede, do proxy e das permissões concedidas à conta Firebird.</p>
-  </div>
-</section>
-<section id="comparacao" class="band tint">
-  <div class="wrap">
-    <h2>A diferença no dia a dia</h2>
-    <table class="compare">
-    <thead><tr><th scope="col">Sem a Fire2API</th><th scope="col">Com a Fire2API</th></tr></thead>
-    <tbody>
-      <tr><td>Um script ou backend diferente para cada destino</td><td>Um fluxo único para cadastrar e publicar consultas</td></tr>
-      <tr><td>Credenciais do banco espalhadas entre integrações</td><td>Chaves separadas para cada consumidor</td></tr>
-      <tr><td>Parâmetros e respostas definidos à vontade</td><td>Entradas validadas e contratos consistentes</td></tr>
-      <tr><td>Falhas caçadas em serviços isolados</td><td>Histórico e identificadores reunidos no painel</td></tr>
-    </tbody></table>
-  </div>
-</section>
-<section id="faq" class="wrap band">
+  </section>
+<section id="faq" class="wrap block">
   <h2>Perguntas frequentes</h2>
   <div class="faq">
       <details><summary>A Fire2API é gratuita?</summary><p>Sim. O código é aberto, sob licença Apache 2.0. Você pode usar, inspecionar e adaptar o projeto dentro dos termos da licença.</p></details>
       <details><summary>Preciso enviar o banco para um serviço externo?</summary><p>Não. A aplicação roda na sua infraestrutura e se conecta ao seu servidor Firebird. O projeto não hospeda seus dados.</p></details>
       <details><summary>Ainda preciso de um backend por integração?</summary><p>Não. Você cadastra as consultas aprovadas e a Fire2API publica os endpoints, com a documentação correspondente.</p></details>
       <details><summary>Permite comandos de escrita?</summary><p>Sim, dentro da política de cada método. Testes administrativos de escrita executam com rollback antes da publicação.</p></details>
-      <details><summary>Posso expor a instância direto na internet?</summary><p>Não é recomendado. Mantenha o serviço em rede privada e use uma borda HTTPS configurada quando o acesso externo for necessário.</p></details>
+      <details><summary>Posso expor a instância direto na internet?</summary><p>Não. Mantenha o serviço em rede privada e configure um proxy HTTPS para acesso externo.</p></details>
       <details><summary>Como reporto um problema?</summary><p>Use as Issues do repositório para dúvidas e problemas reproduzíveis. Vulnerabilidades seguem o canal privado da política de segurança.</p></details>
   </div>
-  <a href="https://github.com/markwareltda/fire2api" class="more">Abrir o projeto no GitHub</a>
 </section>
-<section class="band tint final">
+<section class="closing">
   <div class="wrap">
-    <div class="intro"><h2>Seu Firebird já tem os dados. Dê a eles um caminho melhor.</h2><p>Explore o código, siga o quick start e publique a primeira rota.</p></div>
-    <div class="actions"><a href="https://github.com/markwareltda/fire2api" class="button">Começar no GitHub</a><a href="./docs/" class="button outline">Ver documentação</a></div>
-    <p class="caption">Open source, mantido pela Markware.</p>
+    <h2>Publique sua primeira rota</h2>
+    <div class="start"><a href="https://github.com/markwareltda/fire2api#quick-start" class="button">Começar agora<svg aria-hidden="true" class="glyph"><use href="./assets/icons.svg#arrow-right"/></svg></a><a href="./docs/primeiros-passos/primeiro-endpoint/" class="button outline">Ler o guia</a></div>
   </div>
 </section>
 </main>

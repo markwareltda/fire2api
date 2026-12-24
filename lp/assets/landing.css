@@ -1,0 +1,169 @@
+/* Landing pages only. The manual and guides keep their own typography and grids. */
+.home {
+  --ink: #0b1940;
+  --muted: #495c7a;
+  --line: #dce6f4;
+  --accent: #205bea;
+  --mist: #f5f9ff;
+  color: var(--ink);
+}
+.home .wrap { width: min(100%, 76rem); padding-inline: clamp(1.25rem, 5vw, 3rem) }
+.glyph { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.home .topbar { box-shadow: 0 1px 0 var(--line) }
+.home .bar { height: 4.9rem }
+.home .brand { font-size: 1.45rem; letter-spacing: -.045em; font-weight: 700 }
+.home .desktop { gap: .6rem }
+.home .bar nav a:not(.button), .home .language { color: #354765; font-size: .94rem; font-weight: 550 }
+.home .language { display: inline-flex; align-items: center; gap: .45rem }
+.home .language svg { width: 1.05rem }
+.home .button {
+  min-height: 3.3rem;
+  padding-inline: 1.45rem;
+  gap: .7rem;
+  color: white;
+  border-radius: .66rem;
+  background: var(--accent);
+  box-shadow: inset 0 1px 1px #ffffff4d, 0 4px 9px #205bea26;
+}
+.home .button:hover { background: #1445c0 }
+.home .button.small { min-height: 2.6rem; border-radius: .58rem; gap: .55rem; padding-inline: 1rem; font-size: .94rem; background: var(--ink); box-shadow: none }
+.home .button.outline { background: white; color: var(--ink); border-color: #cdd9e9; box-shadow: 0 2px 3px #10285908; font-weight: 600 }
+.home .button.outline:hover { border-color: var(--accent); color: var(--accent) }
+.home .button.small:hover { background: #20489c }
+.start { display: flex; gap: .85rem; flex-wrap: wrap; margin-top: 2.05rem }
+
+.opening {
+  overflow: clip;
+  background: radial-gradient(ellipse at 78% 60%, #d8e9ff 1%, transparent 53%), linear-gradient(105deg, white 10%, #f2f8ff);
+}
+.spread { display: grid; align-items: center; grid-template-columns: 51% 49%; min-height: clamp(34rem, 42vw, 39rem); padding-block: 3rem }
+.pitch { z-index: 1 }
+.license {
+  display: inline-flex;
+  align-items: center;
+  gap: .57rem;
+  padding: .38rem .8rem;
+  margin-bottom: 1.45rem;
+  color: #1d53c5;
+  background: #eaf2ff;
+  border: 1px solid #d0e3ff;
+  font-size: .84rem;
+  font-weight: 600;
+  border-radius: 2rem;
+}
+.license span { width: .22rem; height: .22rem; background: currentColor; border-radius: 50% }
+.license .glyph { width: 1rem; height: 1rem }
+.license:hover { border-color: var(--accent) }
+.pitch h1 { font-size: clamp(2.95rem, 5.1vw, 4.1rem); line-height: 1.075; letter-spacing: -.04em; font-weight: 680 }
+.pitch p { margin-top: 1.45rem; max-width: 29rem; color: var(--muted); font-size: clamp(1.075rem, 1.52vw, 1.22rem); line-height: 1.62 }
+.diagram { width: 119%; margin-left: -8%; position: relative; user-select: none }
+.diagram img { width: 100%; height: auto }
+.api-label {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 75%;
+  right: 6%;
+  gap: .8em;
+  width: max-content;
+  padding: .8em 1.15em;
+  background: #fff;
+  border: 1px solid #c8defd;
+  box-shadow: 0 13px 28px #376ed724, 0 3px 6px #376ed70d;
+  border-radius: .85em;
+  font: clamp(.72rem, 1vw, .9rem)/1.5 var(--mono);
+}
+.api-label b { color: #1556de; background: #eaf1ff; padding: .16em .54em; border-radius: .4em }
+.api-label span { border-left: 1px solid var(--line); padding-left: .85em; color: #047356 }
+.api-label span::before { display: inline-block; content: ""; width: .5em; height: .5em; border-radius: 50%; margin-right: .48em; background: #0aba82; vertical-align: .1em }
+
+.integrations { border-block: 1px solid var(--line) }
+.integrations .wrap, .integrations .wrap div, .integrations a { display: flex; align-items: center }
+.integrations .wrap { gap: 6%; padding-block: 2.2rem }
+.integrations p { font-size: .96rem; font-weight: 550; color: var(--muted); border-right: 1px solid var(--line); padding-right: 6% }
+.integrations .wrap div { flex: 1; justify-content: space-between }
+.integrations a { gap: .5rem; color: #526280; font-size: 1.44rem; font-weight: 650; letter-spacing: -.04em }
+.integrations a:hover { color: var(--accent) }
+.integrations .glyph { width: 1.85rem; height: 1.85rem; stroke-width: 1.5 }
+.integrations a:nth-child(2) { font-weight: 700; font-size: 1.74rem }
+.integrations a:nth-child(2) svg { width: 2.4rem; height: 2.4rem }
+.integrations :is(a:first-child, a:nth-child(3)) svg { stroke: none }
+.integrations a:last-child { letter-spacing: .015em; font-weight: 550 }
+
+.block { padding-block: clamp(4.5rem, 7vw, 6.8rem) }
+.home main h2 { font-size: clamp(2rem, 3.4vw, 2.9rem); line-height: 1.13; letter-spacing: -.034em; font-weight: 660 }
+.sub { font-size: 1.1rem; color: var(--muted); margin-top: .9rem }
+.walkthrough { display: grid; grid-template-columns: 37% minmax(0,1fr); align-items: start; gap: 6%; margin-top: 2.6rem }
+.switches a { display: grid; gap: .5rem; padding: 1rem 1.4rem; border-left: 3px solid var(--line) }
+.switches a:hover, .switches [aria-current] { border-color: var(--accent); background: linear-gradient(90deg, #eff6ff, transparent) }
+.switches [aria-current] strong { color: #184ecf }
+.switches strong, .capabilities h3 { font-size: 1.24rem; letter-spacing: -.02em; font-weight: 650 }
+.switches span, .capabilities p, .advice { font-size: 1rem; line-height: 1.6; color: var(--muted) }
+.codebox { align-self: stretch; background: var(--ink); border-radius: 1rem; box-shadow: 0 10px 25px #13265714; color: white }
+.codebox .file { display: flex; align-items: center; gap: .65rem; min-height: 3.9rem; color: #dae5ff; padding-inline: 1.55rem; font: .875rem var(--mono); border-bottom: 1px solid #ffffff26 }
+.file button:not([hidden]) { margin-left: auto; display: flex; align-items: center; gap: .5rem; font: 550 .9rem "Instrument Sans",sans-serif; padding-block: .75rem }
+.file button:hover { color: white }
+.file .glyph { width: 1.05rem }
+.codebox pre { padding: 1.65rem; overflow: auto; font-size: .91rem; line-height: 1.8; tab-size: 2 }
+.codebox b { color: #8cbfff; font-weight: 400 }
+.codebox i { color: #82efca; font-style: normal }
+.mist { background: var(--mist) }
+.capabilities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem 5%; margin: 3.2rem auto }
+.capabilities .glyph { color: var(--accent); width: 1.8rem; height: 1.8rem; stroke-width: 1.65; margin-bottom: 1rem }
+.capabilities p { margin-top: .45rem }
+.advice { display: flex; gap: 1rem; align-items: center; padding-top: 1.6rem; border-top: 1px solid #cbdaf0; font-size: .95rem }
+.advice .glyph { color: var(--accent); width: 1.55rem; height: 1.55rem }
+.advice a { color: #164ecc; font-weight: 600; text-decoration: underline; text-underline-offset: .24em }
+#faq { display: grid; grid-template-columns: 33% 1fr; gap: 7% }
+#faq .faq { margin: 0 }
+.closing { background: #eaf3ff }
+.closing .wrap { display: flex; justify-content: space-between; align-items: center; gap: 2rem; padding-block: 4rem }
+.closing .start { margin: 0; flex: none }
+
+@media (max-width: 67rem) {
+  .home .desktop { gap: 0 }
+  .pitch p { max-width: 96% }
+  .integrations .wrap { gap: 4% }
+  .integrations p { padding-right: 4% }
+  .codebox pre { font-size: .82rem }
+}
+@media (max-width: 55rem) {
+  .spread { grid-template-columns: 1fr; padding-top: 3.5rem; padding-bottom: 0 }
+  .pitch { text-align: center }
+  .pitch h1 { font-size: clamp(2rem, 9.7vw, 4rem) }
+  .pitch p { margin-inline: auto; max-width: 29rem }
+  .start { justify-content: center }
+  .diagram { width: min(100%, 33rem); margin: 0 auto }
+  .integrations .wrap { display: block; padding-block: 1.6rem }
+  .integrations p { padding: 0; border: none; text-align: center; margin-bottom: 1rem }
+  .walkthrough, #faq { grid-template-columns: minmax(0,1fr); gap: 2rem }
+  .capabilities { grid-template-columns: 1fr 1fr }
+  .closing .wrap { flex-direction: column; text-align: center }
+  .codebox { min-height: 14rem }
+}
+@media (max-width: 40rem) {
+  .home .bar { height: 4rem }
+  .home .bar .brand { font-size: 1.25rem }
+  .home .brand img { width: 2rem; height: 2rem }
+  .home .tools { gap: .15rem }
+  .pitch p { font-size: 1.04rem; line-height: 1.55; margin-top: 1.1rem }
+  .pitch .start { margin-top: 1.55rem }
+  .start { gap: .6rem }
+  .start .button { min-height: 3rem; padding-inline: .95rem; font-size: .93rem; gap: .45rem }
+  .license { font-size: .79rem; margin-bottom: 1.2rem }
+  .diagram { width: 110%; margin-left: -5% }
+  .api-label { font-size: .66rem; top: 77%; right: 9% }
+  .integrations .wrap div { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem }
+  .integrations a, .integrations a:nth-child(2) { justify-content: center; font-size: 1.16rem }
+  .integrations .glyph, .integrations a:nth-child(2) svg { width: 1.6rem; height: 1.6rem }
+  .capabilities { grid-template-columns: 1fr; gap: 1.8rem; margin-block: 2rem }
+  .capabilities .glyph { margin-bottom: .75rem }
+  .advice { align-items: start }
+  .codebox pre { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere }
+  .switches a { padding-inline: 1rem }
+  .switches span { font-size: .95rem }
+  .closing .wrap { padding-block: 3rem }
+}
+@media (max-width: 23rem) {
+  .start .button { width: 100% }
+}

@@ -14,6 +14,8 @@ __pycache__/
 htmlcov/
 dist/
 build/
+/lp/out/
+/lp/.out-*/
 logs/
 *.log
 data/

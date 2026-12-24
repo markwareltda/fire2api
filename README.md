@@ -65,13 +65,14 @@ Set the following values in the deployment's private `stack.env`.
 
 | Variable | Purpose |
 |---|---|
-| `HOST` | Application listen address. Keep `0.0.0.0` inside Docker so the container can receive traffic. |
+| `HOST` | Host interface for the published Docker port, or the Python listen address when running natively. Defaults to `127.0.0.1`. |
 | `PORT` | Application and published port. Defaults to `8000`. |
 | `ADMIN_API_KEY` | Administrative secret with at least 32 characters. The public placeholder is rejected at startup. |
 | `FIREBIRD_HOST` / `FIREBIRD_PORT` | Address of the Firebird server. |
 | `FIREBIRD_DB_PATH` | Server-side database path or alias. |
 | `FIREBIRD_USER` / `FIREBIRD_PASSWORD` | Least-privilege Firebird account. |
 | `FIREBIRD_CHARSET` | Connection character set; defaults to `UTF8`. |
+| `FIREBIRD_POOL_SIZE` / `FIREBIRD_MAX_OVERFLOW` | Up to 8 reusable connections plus 16 temporary connections by default. Budget for health checks as well as workers. |
 
 The panel and API share one origin. Fire2API sends no CORS permissions for other origins. If a browser client needs cross-origin access, configure an explicit origin allowlist at the HTTPS proxy.
 
@@ -87,11 +88,15 @@ Five settings control execution and authentication limits.
 
 A query waits up to 300 ms for capacity (HTTP 429). Execution has a 60-second deadline (HTTP 504). A client disconnect triggers cancellation. A worker keeps its slot until it finishes, even if the driver cannot stop immediately.
 
+Firebird transactions use snapshot isolation and wait up to five seconds for a conflicting lock. GET runs read-only. On Firebird 4 and 5 with a compatible client, the driver also sets a native statement timeout. On Firebird 3 the application deadline and native cancellation still apply. Pool checkout waits up to two seconds for an available connection. Network delays and server cleanup can outlast a request. [Firebird timeout behavior](https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref50-management-timeouts.html).
+
+Idle pooled attachments are expected. To investigate a suspected leak, check `MON$TRANSACTIONS` and `MON$STATEMENTS` from a separate monitoring connection. Refresh the monitoring transaction between samples. The application closes cursors, rolls back reads and failed work, and discards a connection if transaction finalization fails. A timeout during commit leaves the write outcome uncertain. Reconcile it before retrying.
+
 Fire2API keeps the last 500 finished executions, limits request bodies to 1 MiB and expires admin sessions after 30 minutes.
 
 #### 2. Build and start Fire2API
 
-From the deployment directory, use [`--env-file stack.env`](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) so Compose also reads `PORT` when creating the port mapping.
+From the deployment directory, use [`--env-file stack.env`](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) so Compose reads `HOST` and `PORT` for the port mapping. Shell variables override the file. The container always listens on `0.0.0.0` internally.
 
 ```bash
 docker compose --env-file stack.env up -d
@@ -101,9 +106,19 @@ docker compose logs -f app
 
 Press `Ctrl+C` to leave the log stream. The `app` service builds `fire2api:local` from the checked-out source and stores the SQLite metastore in the `fire2api-data` named volume.
 
+**Direct LAN access** works without a reverse proxy on a trusted private network. Choose the interface in your private `stack.env`, then rerun the Compose command.
+
+| Setting | Reachability |
+|---|---|
+| `HOST=127.0.0.1` | Local host only. Suitable for a reverse proxy running on that host. |
+| `HOST=192.168.1.30` | Example LAN address assigned to the Docker host. Clients use `http://192.168.1.30:8000/`. |
+| `HOST=0.0.0.0` | All IPv4 interfaces, including any public interface. Restrict incoming traffic to the intended subnet at the network boundary. |
+
+Plain HTTP carries credentials and data unencrypted. Prefer HTTPS even on shared internal networks. Never publish the HTTP port directly to the Internet. Check how your platform handles [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/).
+
 #### 3. Verify the service
 
-Replace `8000` with your configured `PORT` if you changed it.
+Replace `8000` with your configured `PORT`. For a specific LAN binding, replace `localhost` with that host IP.
 
 - Admin panel: `http://localhost:8000/`
 - Service health: `http://localhost:8000/health`
@@ -151,11 +166,27 @@ Generate an administrative key with `openssl rand -base64 48`, place it in `.env
 
 For development and repository checks, install `requirements.txt` instead. It includes the runtime packages plus the test, type-checking, linting, and audit tools. The development lock includes `requirements-runtime.txt` so both environments share the same runtime versions.
 
+### Testing Firebird transactions
+
+Run `python -m pytest --cov --cov-report=term-missing` for the standard suite. To include the real engine tests, set the test-only environment variable `FIRE2API_TEST_FBCLIENT` to the full path of an embedded Firebird 3, 4 or 5 client library with the corresponding engine plugin. Run one client version per Python process.
+
+```powershell
+$env:FIRE2API_TEST_FBCLIENT = 'C:\Firebird-embedded\fbclient.dll'
+python -m pytest -q tests/test_firebird_integration.py
+```
+
+The fixture creates a disposable database in the test directory with remote providers disabled. It checks the HTTP methods, idempotency, administrative rollback, lock contention, cancellation, pool reuse and the Firebird monitoring tables. These tests do not simulate network outages.
+
 ### Static website
 
-The [public site](lp/index.html) is plain HTML and CSS. It needs no build step. To preview it from the repository root, run `python -m http.server 8080 --bind 127.0.0.1 --directory lp` and open `http://127.0.0.1:8080/`. The documentation search and UUID tool use browser JavaScript.
+The [public site](lp/index.html) includes a Portuguese and English home page, an interactive SQL-to-JSON example, guides, searchable documentation and a UUID generator. Build and preview it with the Python standard library from the repository root.
 
-In **Settings → Pages → Build and deployment**, select **GitHub Actions** as the source. The [Pages workflow](.github/workflows/pages.yml) publishes only `lp/` on pushes to `main`. Each page has its own directory and `index.html` so direct links work under `/fire2api/`.
+```bash
+python lp/build.py
+python -m http.server 8080 --bind 127.0.0.1 --directory lp/out
+```
+
+Open [the preview](http://127.0.0.1:8080/). Edit files under `lp/` and rebuild. The build checks internal links and anchors before replacing `lp/out/`. Register new pages in `lp/sitemap.xml` and new public assets in `lp/build.py`. In **Settings → Pages → Build and deployment**, select **GitHub Actions**. The [Pages workflow](.github/workflows/pages.yml) publishes only `lp/out/` on pushes to `main`. Directory indexes preserve deep links under `/fire2api/`.
 
 ### Versioning releases
 
@@ -186,7 +217,7 @@ docker compose logs --tail=100 app
 
 Compose rebuilds the local image, recreates the service when required, and preserves the named volume. Fire2API runs `alembic upgrade head` before loading services, routes, and the admin panel.
 
-After the update, verify `/health` on the configured port.
+After the update, verify `/health` on the configured interface and port. Check existing `HOST=0.0.0.0` deployments before restarting. Sign in again to refresh the admin session marker. Review routes using reserved binds, GET locking clauses or complex validation rules before reloading.
 
 > Do not run `docker compose down -v` during a normal update. The `-v` option deletes the named volume and therefore removes the metastore.
 
@@ -198,7 +229,7 @@ After the update, verify `/health` on the configured port.
 4. Review detected `{PATH}` placeholders and `:BINDS`. Names are stored and documented in uppercase but matched case-insensitively.
 5. Configure every parameter as `string`, `integer`, `float`, `boolean`, `date`, or `datetime`, with a `path`, `query`, or `body` source.
 6. Save the route. Route configuration and the complete parameter snapshot are validated and persisted atomically before dynamic routes reload.
-7. Select **Testar** in the route list to run the saved operation with typed fields. Administrative tests always roll back.
+7. Select **Testar** in the route list to run the saved operation with typed fields. Administrative tests roll back their transaction. Review procedures and triggers first. [Sequence changes](https://firebirdsql.org/file/documentation/html/en/firebirddocs/generatorguide/firebird-generator-guide.html) and [autonomous commits](https://firebirdsql.org/file/documentation/reference_manuals/reference_material/html/langrefupd25-psql-autonomous-trans.html) can persist.
 
 Parameter detection adds missing drafts, requires path parameters and preserves existing settings. The editor keeps the original SQL intact when wrapping lines. Parameters removed manually in the editor are deleted only when the route is saved successfully.
 
@@ -213,7 +244,7 @@ Authorization: Bearer <token>
 - `ADMIN_API_KEY` protects `/api/base/admin/*`. Administrative endpoints are excluded from OpenAPI. The route list omits SQL. Use the authenticated route detail endpoint to edit a statement.
 - Access Keys created in the metastore protect `/api/<route_path>`.
 - Access Key values are stored only as SHA-256 hashes with a non-secret prefix; the complete value is shown only at creation.
-- Manual Access Keys must contain at least 32 characters.
+- Manual Access Keys must contain 32 to 512 characters and no control characters. Supply one Authorization header. The admin session is bound to its browser session ID and gets a Secure cookie over HTTPS.
 
 ### System endpoints
 
@@ -229,8 +260,8 @@ Responses use a consistent `success`, `message`, `data`, and `meta` envelope.
 
 - Reads return `data` as a list and include `meta.count` and `meta.execution_id`.
 - Writes return `data.rows`, `data.affected_rows`, and `meta.execution_id`.
-- Unknown parameters and extra body properties are rejected. Request bodies must be flat JSON objects.
-- GET routes may accept `LIMIT`, `OFFSET`, and `ORDER_BY`; each value is validated with Firebird-aware rules before a worker is created.
+- Use a flat JSON object. Unknown, duplicate and nested fields, null required parameters, fractional integers and non-finite numeric inputs are rejected. Each validation regex is limited to 500 characters and a 25 ms match budget.
+- Only GET accepts `LIMIT`, `OFFSET` and `ORDER_BY`. HTTP page numbers must use ASCII digits. Existing native pagination takes precedence. Extra ordering cannot override an existing outer order or target a top-level UNION. The application still caps fetched rows.
 
 ### SQL policy
 
@@ -243,6 +274,8 @@ Responses use a consistent `success`, `message`, `data`, and `meta` envelope.
 
 DDL, multiple statements, transaction control, and `EXECUTE BLOCK` are rejected. SQL policy is an additional safeguard and does not replace least-privilege permissions on the Firebird account. Free-form input is never interpolated into SQL values.
 
+Use named binds such as `:ID`. The driver receives positional parameters after the parser skips comments, quoted identifiers, literals and alternative Firebird quoting. The names `LIMIT`, `OFFSET`, `ORDER_BY` and the prefix `__F2A_` are reserved. GET rejects `WITH LOCK`.
+
 ### Write idempotency
 
 Write routes may receive an optional `Idempotency-Key` header. Keys remain valid for 24 hours. Fire2API stores only SHA-256 hashes of the key, normalized payload, and response, together with state and execution ID. It keeps no request or response content.
@@ -251,7 +284,7 @@ A processed key, a different payload for the same key, a concurrent request, or 
 
 ## Production and Internet Warning
 
-Compose publishes `PORT` on all host interfaces. Restrict direct access to this port with network or firewall rules before deployment. For Internet access, terminate TLS at the perimeter and redirect HTTP to HTTPS. The Caddy example uses the default port. Adjust the hostname and upstream port for your deployment.
+For Internet access, keep `HOST=127.0.0.1` with a proxy on the Docker host. Terminate TLS at the perimeter and redirect HTTP to HTTPS. The Caddy example uses the default port. Adjust the hostname and upstream port for your deployment.
 
 ```caddyfile
 api.example.com {
