@@ -19,7 +19,7 @@ RUN apt-get update \
     && /tmp/build/bin/python -m pip --python /opt/venv check
 
 FROM base AS runtime
-ENV PATH=/opt/venv/bin:$PATH
+ENV PATH=/opt/venv/bin:$PATH HOST=0.0.0.0
 RUN groupadd --system --gid 10001 fire2api \
     && useradd --system --uid 10001 --gid fire2api --home-dir /app fire2api
 

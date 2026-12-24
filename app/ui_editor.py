@@ -11,7 +11,6 @@ from fastapi import FastAPI
 from nicegui import ui
 from pydantic import ValidationError
 
-from .core.audit import record_admin_audit
 from .core.dynamic_loader import dynamic_loader
 from .core.query_service import QueryService
 from .schemas.query import HTTPMethod, ParameterSource, ParameterType, QueryCreateSchema
@@ -29,6 +28,7 @@ from .ui_components import (
     icon_button,
     method_badge,
     notify,
+    record_ui_audit,
 )
 
 logger = logging.getLogger(__name__)
@@ -82,7 +82,7 @@ def route_editor(
             dialog.close()
 
     def finish(action: str, resource_id: int, message: str) -> None:
-        record_admin_audit(action, "query", resource_id)
+        record_ui_audit(action, "query", resource_id)
         dynamic_loader.reload_app(app)
         dialog.close()
         refresh()
@@ -107,6 +107,8 @@ def route_editor(
                 tags=tags.value or "",
                 is_active=active.value,
             )
+            if not authorized():
+                return
             saved_id = QueryService.save_query_configuration(query_id, data.model_dump(), params)
         except ValidationError as exc:
             field = exc.errors()[0]["loc"][0]

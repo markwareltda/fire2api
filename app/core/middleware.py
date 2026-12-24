@@ -5,12 +5,34 @@ import re
 import time
 import uuid
 
+from starlette._utils import get_route_path
+from starlette.datastructures import Headers
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
 from starlette.responses import JSONResponse
+
+from ..utils.response import error_json_response
 
 BODY_LIMIT_BYTES = 1_048_576
 
 logger = logging.getLogger("fire2api.request")
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
+
+class RequestBodyTooLarge(HTTPException):
+    """Prevent FastAPI's body parser from converting the limit error to a generic 400."""
+
+    def __init__(self) -> None:
+        super().__init__(status_code=413)
+
+
+async def oversized_body_response(request: Request, exc: Exception) -> JSONResponse:
+    return error_json_response(
+        413,
+        "Body excede o limite permitido",
+        [{"detail": "REQUEST_TOO_LARGE"}],
+        {"request_id": request.state.request_id},
+    )
 
 
 class RequestSecurityMiddleware:
@@ -21,8 +43,9 @@ class RequestSecurityMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        headers = {key.lower(): value for key, value in scope.get("headers", [])}
-        incoming = headers.get(b"x-request-id", b"").decode("ascii", "ignore")
+        path = get_route_path(scope)
+        headers = Headers(scope=scope)
+        incoming = headers.get("x-request-id", "")
         request_id = incoming if SAFE_REQUEST_ID.fullmatch(incoming) else uuid.uuid4().hex
         scope.setdefault("state", {})["request_id"] = request_id
         consumed = 0
@@ -39,7 +62,12 @@ class RequestSecurityMiddleware:
         async def secure_send(message):
             if message["type"] == "http.response.start":
                 response_headers = list(message.setdefault("headers", []))
-                if scope["path"].startswith("/api/") or scope["path"] == "/":
+                if scope.get("scheme") == "https":
+                    for index, (name, value) in enumerate(response_headers):
+                        if name.lower() == b"set-cookie" and value.startswith(b"session="):
+                            if b"; secure" not in value.lower():
+                                response_headers[index] = (name, value + b"; Secure")
+                if path.startswith("/api/") or path == "/":
                     response_headers.append((b"cache-control", b"no-store"))
                 message["headers"] = response_headers
                 response_headers.extend(
@@ -56,33 +84,22 @@ class RequestSecurityMiddleware:
 
         started = time.monotonic()
         try:
-            try:
-                length = int(headers.get(b"content-length", b"0"))
-            except ValueError as exc:
-                raise RequestBodyTooLarge from exc
-            if not 0 <= length <= BODY_LIMIT_BYTES:
+            lengths = headers.getlist("content-length")
+            if lengths and (
+                len(lengths) != 1
+                or not re.fullmatch(r"[0-9]{1,20}", lengths[0])
+                or int(lengths[0]) > BODY_LIMIT_BYTES
+            ):
                 raise RequestBodyTooLarge
             await self.app(scope, limited_receive, secure_send)
-        except RequestBodyTooLarge:
-            await JSONResponse(
-                {
-                    "success": False,
-                    "message": "Body excede o limite permitido",
-                    "data": [],
-                    "errors": [{"detail": "REQUEST_TOO_LARGE"}],
-                    "meta": {"request_id": request_id},
-                },
-                status_code=413,
-            )(scope, receive, secure_send)
+        except RequestBodyTooLarge as exc:
+            response = await oversized_body_response(Request(scope), exc)
+            await response(scope, receive, secure_send)
         finally:
             logger.info(
-                "request method=%s path=%s request_id=%s duration_ms=%d",
+                "request method=%s path=%r request_id=%s duration_ms=%d",
                 scope.get("method"),
-                scope.get("path"),
+                path,
                 request_id,
                 int((time.monotonic() - started) * 1000),
             )
-
-
-class RequestBodyTooLarge(Exception):
-    pass

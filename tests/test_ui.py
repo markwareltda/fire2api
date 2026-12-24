@@ -151,10 +151,13 @@ async def test_ui_access_key_creation_shows_secret_once(user: User) -> None:
     await user.should_see("Desativar")
 
 
-async def test_ui_execution_can_be_canceled_from_list(user: User) -> None:
+async def test_ui_execution_can_be_canceled_from_list(user: User, monkeypatch) -> None:
     from app.core.database import get_db_connection
+    from app.core.execution_service import ExecutionContext, execution_service
 
     execution_id = "ui-running-execution-000000000001"
+    context = ExecutionContext(execution_id, "ui-test")
+    monkeypatch.setitem(execution_service.contexts, execution_id, context)
     with get_db_connection() as conn:
         conn.execute(
             """
@@ -179,6 +182,7 @@ async def test_ui_execution_can_be_canceled_from_list(user: User) -> None:
     await user.should_see("Cancelar execução?")
     user.find(kind=ui.button, content="Solicitar cancelamento").click()
     await user.should_see("Cancelamento solicitado")
+    assert context.cancel_event.is_set()
 
 
 async def test_ui_editor_saves_parameter_snapshot_and_logout(user: User) -> None:

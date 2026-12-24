@@ -4,6 +4,8 @@ import hashlib
 import logging
 import re
 
+from starlette._utils import get_route_path
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
@@ -29,7 +31,8 @@ class AuthMiddleware:
             await self.app(scope, receive, send)
             return
 
-        path = str(scope.get("path") or "")
+        # Match the same path as the router, including behind an ASGI root_path.
+        path = get_route_path(scope)
         auth_type = self.requires_auth(path)
         scope.setdefault("state", {})
         scope["state"].update(owner_hash="public", is_admin_auth=False)
@@ -43,11 +46,14 @@ class AuthMiddleware:
         if retry_after:
             await self.rate_limited_response(retry_after)(scope, receive, send)
             return
-        access_key = None
+        access_key_id = None
         if auth_type == "admin":
             valid = AuthService.validate_admin_token(token)
         else:
-            if not AuthService.has_active_access_key():
+            access_key_id, configured = await run_in_threadpool(
+                AuthService.authenticate_consumer, token, path
+            )
+            if not configured:
                 await JSONResponse(
                     {
                         "success": False,
@@ -59,11 +65,12 @@ class AuthMiddleware:
                     status_code=503,
                 )(scope, receive, send)
                 return
-            valid, access_key = AuthService.validate_access_token(token)
+            valid = access_key_id is not None
 
         if not valid:
             retry_after = auth_rate_limiter.register_failure(auth_type, remote)
-            self.audit_failure(
+            await run_in_threadpool(
+                self.audit_failure,
                 auth_type,
                 remote,
                 str(scope["state"].get("request_id") or "") or None,
@@ -87,9 +94,8 @@ class AuthMiddleware:
         auth_rate_limiter.register_success(auth_type, remote)
         scope["state"]["owner_hash"] = self.owner_hash(token or "")
         scope["state"]["is_admin_auth"] = auth_type == "admin"
-        if access_key:
-            scope["state"]["access_key_id"] = int(access_key["id"])
-            AuthService.register_access_usage(int(access_key["id"]), path)
+        if access_key_id is not None:
+            scope["state"]["access_key_id"] = access_key_id
         await self.app(scope, receive, send)
 
     @staticmethod
@@ -102,10 +108,15 @@ class AuthMiddleware:
 
     @staticmethod
     def extract_token(headers: Headers) -> str | None:
-        value = headers.get("authorization", "")
+        values = headers.getlist("authorization")
+        if len(values) != 1:
+            return None
+        value = values[0]
+        if re.search(r"[\x00-\x1f\x7f]", value):
+            return None
         token = value[7:] if value.lower().startswith("bearer ") else value
         token = token.strip()
-        if not token or len(token) > 512 or re.search(r"[\r\n\t]", token):
+        if not token or len(token) > 512:
             return None
         return token
 

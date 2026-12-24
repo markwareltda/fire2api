@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     api_title: str = API_TITLE
     api_debug: bool = False
     app_env: str = "production"
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: PositiveInt = 8000
     log_level: str = "INFO"
 

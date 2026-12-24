@@ -4,7 +4,13 @@
 
 - O painel e o editor voltam a ter largura máxima centralizada no desktop. A janela de teste de rotas também recupera o limite anterior.
 - O serviço do Compose passa de `fire2api` para `app`. A imagem e o volume mantêm os nomes anteriores.
-- O `docker-compose.yml` usa `stack.env` e publica a mesma `PORT` da aplicação em todas as interfaces. O health check acompanha a porta escolhida. O Python nativo continua lendo `.env`.
+- O Compose lê `HOST` e `PORT` com `docker compose --env-file stack.env up -d`. O padrão é `127.0.0.1`. Para acesso direto na rede interna, use o IP da LAN ou `0.0.0.0` para todas as interfaces IPv4. Revise a exposição de instalações existentes. O Python nativo continua lendo `.env`.
+- O motor Firebird usa GET somente leitura, espera de até cinco segundos por bloqueio e cancelamento nativo. Fecha cursores mesmo ao atingir o limite de linhas, invalida conexões após falha de commit ou rollback e protege a próxima execução contra cancelamentos atrasados. O Firebird 4 e 5 também recebem o timeout de instrução com cliente compatível.
+- Escritas com `RETURNING` diferenciam linhas com valores nulos de atualizações ou exclusões sem correspondência no Firebird 3 e 4. Os novos testes opcionais usam bases temporárias e verificam as tabelas de monitoramento.
+- O parser de SQL preserva literais, identificadores e comentários durante a detecção e o envio de parâmetros. Revise consultas com nomes reservados ou `WITH LOCK` em GET. Entradas duplicadas, nulos obrigatórios, números inválidos e opções GET em escritas são rejeitados. A validação de regex tem limite de 25 ms por regra. Reinstale as dependências para incluir `regex`.
+- A recarga lê rotas e parâmetros em duas consultas consistentes. O painel usa uma listagem resumida. A troca de rotas evita empilhar callbacks de inicialização e preserva os endpoints fixos.
+- Sessões administrativas passam a validar o identificador do navegador e exigem novo login. A autenticação rejeita cabeçalhos ambíguos, aplica limites a corpos fragmentados e registra o identificador da requisição na auditoria do painel.
+- A nova página inicial em português e inglês inclui um exemplo interativo de SQL, HTTP e JSON. O GitHub Pages publica apenas `lp/out`, gerado por `python lp/build.py` após validar links e âncoras.
 
 ## 1.0.0 - 2026-12-19
 

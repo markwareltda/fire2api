@@ -18,6 +18,12 @@ class AccessKeyService:
         return f"f2a_{secrets.token_urlsafe(36)}"
 
     @staticmethod
+    def count_active_keys() -> int:
+        with get_db_connection() as conn:
+            row = conn.execute("SELECT count(*) FROM access_keys WHERE is_active = 1").fetchone()
+            return int(row[0])
+
+    @staticmethod
     def _row(row) -> dict[str, Any]:
         data = dict(row)
         data["is_active"] = bool(data["is_active"])
@@ -37,14 +43,18 @@ class AccessKeyService:
     @classmethod
     def get_key_by_id(cls, key_id: int) -> dict[str, Any] | None:
         with get_db_connection() as conn:
-            row = conn.execute(
-                """
-                SELECT id, description, key_prefix, is_active, usage_count,
-                       last_used_at, last_used_path, created_at, updated_at
-                FROM access_keys WHERE id = ?
-            """,
-                (key_id,),
-            ).fetchone()
+            return cls._get_key(conn, key_id)
+
+    @classmethod
+    def _get_key(cls, conn: sqlite3.Connection, key_id: int) -> dict[str, Any] | None:
+        row = conn.execute(
+            """
+            SELECT id, description, key_prefix, is_active, usage_count,
+                   last_used_at, last_used_path, created_at, updated_at
+            FROM access_keys WHERE id = ?
+        """,
+            (key_id,),
+        ).fetchone()
         return cls._row(row) if row else None
 
     @classmethod
@@ -55,11 +65,13 @@ class AccessKeyService:
         is_active: bool = True,
         plain_key: str | None = None,
     ) -> dict[str, Any]:
-        token = (plain_key or "").strip() or cls.generate_token()
+        token = plain_key.strip() if plain_key is not None else cls.generate_token()
         if len(token) < 32:
             raise ValueError("Access Key deve ter ao menos 32 caracteres")
+        if len(token) > 512 or any(ord(char) < 32 or ord(char) == 127 for char in token):
+            raise ValueError("Access Key deve ter até 512 caracteres e não conter controles")
         try:
-            with get_db_connection() as conn:
+            with get_db_connection() as conn, conn:
                 cursor = conn.execute(
                     """
                     INSERT INTO access_keys
@@ -68,15 +80,13 @@ class AccessKeyService:
                 """,
                     (description.strip(), cls.token_hash(token), token[:12], int(is_active)),
                 )
-                conn.commit()
                 if cursor.lastrowid is None:
                     raise RuntimeError("SQLite nao retornou o ID da Access Key")
-                key_id = int(cursor.lastrowid)
+                result = cls._get_key(conn, cursor.lastrowid)
+                if result is None:
+                    raise RuntimeError("Falha ao obter Access Key criada")
         except sqlite3.IntegrityError as exc:
             raise ValueError("Access Key ja cadastrada") from exc
-        result = cls.get_key_by_id(key_id)
-        if result is None:
-            raise RuntimeError("Falha ao obter Access Key criada")
         result["plain_key"] = token
         return result
 
@@ -101,14 +111,6 @@ class AccessKeyService:
             return cursor.rowcount > 0
 
     @classmethod
-    def has_active_keys(cls) -> bool:
-        with get_db_connection() as conn:
-            return (
-                conn.execute("SELECT 1 FROM access_keys WHERE is_active = 1 LIMIT 1").fetchone()
-                is not None
-            )
-
-    @classmethod
     def validate_token(cls, token: str) -> dict[str, Any] | None:
         if not token:
             return None
@@ -123,15 +125,29 @@ class AccessKeyService:
             ).fetchone()
         return cls._row(row) if row else None
 
-    @staticmethod
-    def register_usage(key_id: int, path: str) -> None:
-        with get_db_connection() as conn:
-            conn.execute(
-                """
-                UPDATE access_keys SET usage_count = usage_count + 1,
-                    last_used_at = CURRENT_TIMESTAMP, last_used_path = ?,
-                    updated_at = CURRENT_TIMESTAMP WHERE id = ?
-            """,
-                (path[:500], key_id),
-            )
-            conn.commit()
+    @classmethod
+    def authenticate_and_record(cls, token: str | None, path: str) -> tuple[int | None, bool]:
+        """Return the matched ID and whether any key is active (401 vs 503)."""
+        with get_db_connection() as conn, conn:
+            if token:
+                digest = cls.token_hash(token)
+                row = conn.execute(
+                    "SELECT id FROM access_keys WHERE key_hash = ? AND is_active = 1",
+                    (digest,),
+                ).fetchone()
+                if row is not None:
+                    # Recheck revocation and ID reuse in the write itself. Invalid
+                    # credentials require no write lock, even on older SQLite.
+                    updated = conn.execute(
+                        """
+                        UPDATE access_keys SET usage_count = usage_count + 1,
+                            last_used_at = CURRENT_TIMESTAMP, last_used_path = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ? AND key_hash = ? AND is_active = 1
+                        """,
+                        (path[:500], row["id"], digest),
+                    )
+                    if updated.rowcount == 1:
+                        return int(row["id"]), True
+            active = conn.execute("SELECT 1 FROM access_keys WHERE is_active = 1 LIMIT 1")
+            return None, active.fetchone() is not None
